@@ -55,7 +55,7 @@ body {
   .wrap { padding: 18px 16px 60px; }
   .bar-inner { padding: 12px 16px; }
 }
-.panel { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin-bottom: 18px; }
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: 4px; padding: 20px 22px; margin-bottom: 18px; }
 .panel h2 { font-size: 1.1rem; margin: 0 0 4px; color: var(--navy); }
 .opt { font-size: 0.78rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 6px; }
 .help { color: var(--muted); font-size: 0.92rem; margin: 4px 0 14px; }
@@ -68,7 +68,7 @@ body {
 .field small { color: var(--muted); font-size: 0.82rem; }
 input[type=text], input[type=month], textarea, select {
   font: inherit; font-size: 0.95rem; padding: 9px 11px; min-height: 40px;
-  border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); width: 100%;
+  border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); width: 100%;
 }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
 textarea { resize: vertical; line-height: 1.5; }
@@ -82,7 +82,7 @@ textarea { resize: vertical; line-height: 1.5; }
 .line .t { flex: 0 0 140px; }
 
 /* Cards */
-.card-edit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; background: var(--cream); }
+.card-edit { border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; margin-bottom: 12px; background: var(--cream); }
 .card-edit .card-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
 .card-edit .card-head input { flex: 1 1 220px; }
 .card-edit .card-head select { flex: 0 0 160px; }
@@ -90,7 +90,7 @@ textarea { resize: vertical; line-height: 1.5; }
 /* Buttons: 44px min so they are real tap targets on a phone */
 .btn {
   font: inherit; font-weight: 600; font-size: 0.93rem; cursor: pointer;
-  min-height: 44px; padding: 10px 18px; border-radius: 8px;
+  min-height: 44px; padding: 10px 18px; border-radius: 4px;
   border: 1px solid var(--navy); background: #fff; color: var(--navy);
 }
 .btn:hover { background: var(--navy); color: #fff; }
@@ -108,15 +108,15 @@ textarea { resize: vertical; line-height: 1.5; }
 .note.bad { color: var(--brand); font-weight: 600; }
 
 /* Checkbox with an explanation */
-.check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--warn-bg); }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--warn-bg); }
 .check input { margin-top: 4px; width: 18px; height: 18px; flex: 0 0 auto; }
 .check small { display: block; font-size: 0.85rem; }
 .check .warn { color: var(--warn); }
 
-.thumb { max-width: 200px; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.thumb { max-width: 200px; height: auto; border-radius: 4px; border: 1px solid var(--line); }
 
 /* Import summary */
-.summary { background: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-top: 12px; font-size: 0.92rem; }
+.summary { background: var(--cream); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; margin-top: 12px; font-size: 0.92rem; }
 .summary h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--navy); }
 .summary ul { margin: 0 0 8px; padding-left: 20px; }
 .summary .dropped { color: var(--warn); }
@@ -124,7 +124,7 @@ textarea { resize: vertical; line-height: 1.5; }
 .fallback summary { cursor: pointer; font-weight: 600; color: var(--muted); font-size: 0.9rem; min-height: 28px; }
 
 /* Banner */
-.banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 600; }
+.banner { padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-weight: 600; }
 .banner.bad { background: #fdecec; color: var(--brand); border: 1px solid #f2c4c4; }
 .banner.ok { background: #e9f6ee; color: #1c6b41; border: 1px solid #bfe3cd; }
 
@@ -144,13 +144,13 @@ textarea { resize: vertical; line-height: 1.5; }
 .frame-wrap:not(.phone) iframe { width: 1180px; max-width: none; }
 .widths { display: inline-flex; gap: 0; }
 .widths .btn-x { border-radius: 0; }
-.widths .btn-x:first-child { border-radius: 8px 0 0 8px; }
+.widths .btn-x:first-child { border-radius: 4px 0 0 8px; }
 .widths .btn-x:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
 .widths .btn-x.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 .frame-wrap { display: flex; justify-content: center; }
-.frame-wrap.phone iframe { width: 390px; max-width: 100%; border-radius: 18px; }
+.frame-wrap.phone iframe { width: 390px; max-width: 100%; border-radius: 4px; }
 
-iframe { width: 100%; height: 72vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; display: block; }
+iframe { width: 100%; height: 72vh; border: 1px solid var(--line); border-radius: 4px; background: #fff; display: block; }
 .frame-wrap { overflow: hidden; }
 
 /* Modal */
@@ -158,9 +158,9 @@ iframe { width: 100%; height: 72vh; border: 1px solid var(--line); border-radius
    JS would not close this. Keep the attribute authoritative. */
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
 .modal[hidden] { display: none; }
-.modal-box { background: #fff; border-radius: 12px; padding: 24px; max-width: 520px; width: 100%; }
+.modal-box { background: #fff; border-radius: 4px; padding: 24px; max-width: 520px; width: 100%; }
 .modal-box h3 { margin: 0 0 10px; color: var(--brand); }
-.modal-box ul { background: var(--warn-bg); border: 1px solid #f0dcb8; border-radius: 8px; padding: 12px 12px 12px 30px; color: var(--warn); }
+.modal-box ul { background: var(--warn-bg); border: 1px solid #f0dcb8; border-radius: 4px; padding: 12px 12px 12px 30px; color: var(--warn); }
 .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 
 @media (max-width: 640px) {
@@ -176,7 +176,7 @@ iframe { width: 100%; height: 72vh; border: 1px solid var(--line); border-radius
 .picfound h3 { margin: 0 0 6px; font-size: 0.95rem; color: var(--navy); }
 .picfound p { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
 .picgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 10px; }
-.pic { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.pic { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 10px; }
 /* Contain, not cover: these are posters and product shots, and a crop here
    would hide the very text that says which section the picture belongs to. */
 /* Big enough that the picture identifies itself, which for most of these is

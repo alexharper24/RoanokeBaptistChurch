@@ -166,6 +166,10 @@ a { color: inherit; }
 .hero-buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 
 /* Service strip */
+/* A line staff can put across the top of every page, for a cancellation or a
+   special service. Absent from the page entirely when there is none. */
+.site-notice { background: var(--brand); color: #fff; text-align: center; padding: 12px 20px; }
+.site-notice p { max-width: 70ch; margin: 0 auto; font-weight: 600; text-wrap: balance; }
 .service-strip { background: var(--navy); color: #fff; padding: 18px 0; }
 .service-strip .container { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; text-align: center; }
 .service-strip .svc { display: flex; flex-direction: column; padding: 4px 18px; }
@@ -204,12 +208,11 @@ a { color: inherit; }
 /* Weekly Services and Regular Events are two independent stacks, so a row that
    wrapped to two lines on one side pushed everything below it out of step with
    the other side. Subgrid makes both columns share one set of row heights, so
-   card 3 lines up with card 3 whatever the copy does. Each column is expected
-   to hold a heading plus four rows; an extra row would simply fall outside the
-   shared tracks rather than break the layout. */
+   card 3 lines up with card 3 whatever the copy does. --rows is the longer
+   column's count plus its heading, set by the renderer in worker/site.js. */
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 901px) {
-    .sched-grid { grid-template-rows: repeat(5, auto); row-gap: 14px; }
+    .sched-grid { grid-template-rows: repeat(var(--rows, 5), auto); row-gap: 14px; }
     .sched-grid > div { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; gap: 0; }
     /* Grid blockifies an inline-block child, which would stretch the gold rule
        across the whole column instead of under the words. */
@@ -241,7 +244,7 @@ a { color: inherit; }
 .pastor-bio p { color: var(--text-light); margin-bottom: 12px; }
 
 /* Staff cards */
-.staff-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 16px; }
+.staff-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 18px; margin-top: 16px; }
 .staff-card { background: var(--white); border: 1px solid #e6dfcd; border-radius: 12px; overflow: hidden; }
 .staff-card .placeholder-photo { min-height: 200px; border: none; border-bottom: 1px solid #e6dfcd; border-radius: 0; }
 .staff-card .staff-body { padding: 16px 18px; }
@@ -275,7 +278,7 @@ a { color: inherit; }
    under the 3:1 WCAG minimum for a meaningful graphic; red is 10.6. */
 .visit-box li svg { width: 22px; height: 22px; color: var(--rule); flex-shrink: 0; margin-top: 3px; }
 .visit-box li .ct-label { font-weight: 600; color: var(--navy); display: block; }
-.visit-box li .ct-val { color: var(--text-light); }
+.visit-box li .ct-val { color: var(--text-light); overflow-wrap: anywhere; }
 .visit-box li .ct-val a { color: var(--text-light); text-decoration: none; }
 .visit-box li .ct-val a:hover { color: var(--brand); }
 
@@ -546,7 +549,7 @@ details.sof-item[open] > .belief-head::after { transform: translateY(2px) rotate
 @media (max-width: 900px) {
   .nav-desktop { display: none; }
   .hamburger { display: block; }
-  .two-col, .sched-grid, .visit-grid, .pastor-grid, .focus-banner, .torch-grid { grid-template-columns: 1fr; }
+  .two-col, .sched-grid, .visit-grid, .pastor-grid, .focus-banner, .torch-grid { grid-template-columns: minmax(0, 1fr); }
   .torch-feature.has-art { grid-template-columns: 1fr; gap: 20px; text-align: center; padding: 26px 22px; }
   .torch-feature.has-art .feature-text p { margin-left: auto; margin-right: auto; }
   .focus-banner .focus-img { min-height: 220px; }

@@ -20,11 +20,16 @@ sitemap.xml        Lists the pages for search engines
 robots.txt         Tells search engines they may index the site
 .nojekyll          Tells GitHub to serve the files exactly as-is
 
-admin/             The Torch editor for church staff (sign-in required)
-admin/parse-torch.js   Turns a newsletter into a draft issue
-admin/vendor/      pdf.js, vendored so the editor can read a PDF in the browser
-worker/            Cloudflare Worker: the Torch API and page rendering
-schema.sql         Database tables for the newsletter
+admin/             The website editor for church staff (sign-in required)
+admin/model.js     Every field the editor offers, and its rules. Browser and Worker both use it
+admin/torch.html   The Torch editor, with parse-torch.js and vendor/ (pdf.js) for reading a PDF
+worker/            Cloudflare Worker: the editor's API and the page rendering
+schema.sql         Database tables, for a new database
+migrations/        Changes to the live database, numbered. Schema only, never a person's name
+seed-site.mjs      Prints the SQL that puts the site's first content in the database
+sync-site.mjs      Copies the live content back into the HTML files (node sync-site.mjs <url>)
+test-site.mjs      Tests for the website editor (node test-site.mjs)
+test.mjs           Tests for the Torch editor (node test.mjs)
 seed-2026-08.sql   The August 2026 issue, as first content
 wrangler.jsonc     Cloudflare configuration
 setup.mjs          One-shot Cloudflare provisioning (node setup.mjs)
@@ -77,9 +82,50 @@ What you still need to do off the site (this is what actually drives local traff
 
 GitHub Pages keeps no visitor logs. To see traffic, create a free Google Analytics property, copy the Measurement ID (`G-XXXXXXXXXX`), and send it to me. I'll add the snippet to every page. It shows page views, city-level location, and device, but not individual visitor IP addresses.
 
-## Editing later
+## The website editor
 
-To change wording or swap a photo, edit the file and re-upload it. Because styling lives in `style.css` and behavior in `main.js`, a look-and-feel change is made once and applies to every page. Send the change to me and I'll hand back the updated files.
+Church staff change the site themselves at `/admin`. They can edit the notice bar, service times
+and events, the home page, the ministries, the outreach cards, the pastor and staff, the church
+photos, the address, phone and email, and the monthly Torch.
+
+**Save, then publish.** Save keeps a change in the editor, and the page beside the form shows how it
+will look. Publish puts it on the website at once. Every published version is kept under History and
+can be brought back.
+
+**The database owns this content, not the files.** Each editable part of a page sits between
+`<!--cms:NAME-->` and `<!--/cms-->`. On Cloudflare the Worker fills those parts from the database.
+What is in the file is only the fallback, shown if the database cannot be reached. To change
+wording inside those marks, use the editor. A change to the file alone never shows. Everything
+outside the marks is still a plain file, edited here and deployed.
+
+**Why it does not commit to GitHub.** The Teapup, Sweet Puppy Paws and Bless Your Paws editors publish
+by writing data files to the repo and rebuilding. Those sites have a generator, and this one does not.
+The Torch page was already drawn from the database on each visit, so the rest of the site works the
+same way. There is no token to expire, no build to wait for and no build to fail.
+
+**One fact, one place.** A service time feeds the black strip, the weekly schedule, the footer of every
+page, the search descriptions and the hours Google reads. The phone, email and address work the same way.
+
+**Not in the editor, on purpose.** The Statement of Faith and the Gospel page are doctrine. The Zelle
+address is where money goes, so nobody who gets into the editor can redirect giving. Harper Studio
+changes all three by hand.
+
+**Who gets in.** A person must be on the Cloudflare Access sign-in list and under People in the editor.
+Being on one list alone opens nothing.
+
+**Backups.** The Worker writes the whole database to the private bucket once a day, under `backups/`,
+and keeps 90 days.
+
+**After a round of published changes,** run `node sync-site.mjs https://<the site>` and commit, so the
+fallback in the files is not months old.
+
+### Editor tests
+
+`node test-site.mjs` and `node test.mjs` need no network. `node test-site.mjs --seed` also proves
+that the first content reproduces the files, which only holds until the content is changed.
+
+To open the editor locally, put `DEV_IDENTITY=you@example.test` in `.dev.vars` (gitignored) and add that
+address to `people` in the local database. It works on localhost only.
 
 ## Brand colours and the one deliberate departure
 
@@ -145,13 +191,13 @@ open them.
 - The welcome/building photo is low-resolution; a higher-resolution original would sharpen it.
 - The choir photo leads the "Life At Roanoke Baptist" gallery on **Our Church**, and the "Boldly Go!" flag display anchors a missions banner at the bottom of **Outreach**. Full-size originals are kept in `img/archive/`; the web copies in `img/` are resized to 1200px wide.
 - The Torch page now shows **August 2026**, transcribed from the printed PDF, minus the birthdays and anniversaries. Two graphics were lifted out of that PDF (`img/torch-2026-08-*.jpg`); the rest of its images are clip art and were left behind.
-- **Still to do before the editor is usable:** sign in with wrangler, run `npm run setup`, then create the Cloudflare Access application and fill in `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in `wrangler.jsonc`. See "The Torch editor" below.
+- **Pending:** Liz's sign-in address on both lists, and the DNS cutover (see `_claude-state.md`).
 - **Not yet decided:** the September 5 Steele/Bachman wedding was in the printed August issue but is left off the website, since it names private individuals on a page anyone can read. Add it back if the church would rather it were public.
 
 ## The Torch editor (Cloudflare)
 
-The newsletter page is no longer hand-coded each month. Church staff sign in and
-publish it themselves. The rest of the site is unchanged and still plain files.
+The newsletter page is no longer hand-coded each month. Church staff open **The Torch** in the
+website editor and publish it themselves.
 
 ### How it works
 
@@ -263,7 +309,7 @@ new added to this folder is public until proven otherwise; run this and see.
 
 ### Publishing an issue
 
-Sign in at `/admin` and choose the month's Torch PDF. It fills in the month, the
+Sign in at `/admin`, open **The Torch** and choose the month's PDF. It fills in the month, the
 masthead verse, the dated events, and the sections, and keeps a copy of the PDF
 on file at the same time. Read through what it produced, fix anything wrong, add
 pictures if you want them, then **Preview** and **Publish**. Drafts are saved but
@@ -285,4 +331,7 @@ that runs the same parser over text copied out of the document.
 
 ## Security
 
-The site is just files, with no database, logins, or plugins, so the attacks that hit WordPress don't apply here. Protect the GitHub and domain-registrar logins with strong passwords and two-factor authentication. The repository is public, so never put anything private in it.
+The public pages take no input. The editor is behind Cloudflare Access, the Worker checks the signed
+token itself on every request, and a change is refused unless it comes from the site's own pages. Protect
+the GitHub, Cloudflare and domain logins with strong passwords and two-factor authentication. The
+repository is public, so never put anything private in it.

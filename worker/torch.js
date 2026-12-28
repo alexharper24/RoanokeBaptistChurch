@@ -1,5 +1,7 @@
 // The Torch: rendering and the admin API.
 
+import { loadDocs } from './store.js';
+
 const ACCENTS = new Set(['', 'accent-crimson', 'accent-teal']);
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -61,9 +63,9 @@ export function findPrivacyWarnings(issue) {
   return warnings;
 }
 
-// The people listed at the top of every issue. Hard-coded because it changes
-// when the church staff changes, not month to month; if that stops being true
-// it belongs in the database alongside the rest of the issue.
+// The people listed at the top of every issue. Staff edit them under Pastor and
+// staff (section `church`, part `torch`), and the Worker passes that list in as
+// opts.staff. These four are what shows if the list cannot be read.
 const STAFF = [
   { name: 'Mike Tarr', role: 'Pastor', photo: 'img/torch-staff-mike-tarr.jpg' },
   { name: 'James Bradley', role: 'Outreach Director', photo: 'img/torch-staff-james-bradley.jpg' },
@@ -381,10 +383,10 @@ export function renderIssue(issue, opts = {}) {
   </div>
 
   <div class="torch-staff torch-card">
-${STAFF.map(
+${(opts.staff || STAFF).map(
   (p) =>
     `    <div class="staff-person">` +
-    `<img class="staff-avatar" src="${p.photo}" alt="${esc(p.name)}" loading="lazy" width="520" height="520">` +
+    `<img class="staff-avatar" src="${p.photo}" alt="${esc(p.name)}" loading="lazy" width="520" height="520"${p.at ? ` style="object-position:${p.at[0]}% ${p.at[1]}%"` : ''}>` +
     `<span class="nm">${esc(p.name)}</span><span class="rl">${esc(p.role)}</span></div>`
 ).join('\n')}
   </div>
@@ -504,7 +506,7 @@ export async function handlePublicApi(request, env, url) {
   return null;
 }
 
-export async function handleAdminApi(request, env, url, actor) {
+export async function handleAdminApi(request, env, url, actor, torchStaff = () => undefined) {
   const path = url.pathname;
 
   if (path === '/api/admin/whoami') {
@@ -747,7 +749,8 @@ export async function handleAdminApi(request, env, url, actor) {
     // the issue is published. The editor is already authenticated here, so the
     // admin route serves it. Only src attributes are rewritten, so body text
     // cannot be caught by this.
-    const html = renderIssue({ ...body, pdf_public: !!body.pdf_public })
+    const html = renderIssue({ ...body, pdf_public: !!body.pdf_public }, { staff: torchStaff(await loadDocs(env)) })
+      .replace(/\/api\/site\/photo\//g, '/api/admin/site/photo/')
       .replace(/src="\/api\/torch\/file\//g, 'src="/api/admin/file/')
       // The preview iframe is built with document.write, and lazy images never
       // load in one: the browser's near-viewport check never marks them ready,

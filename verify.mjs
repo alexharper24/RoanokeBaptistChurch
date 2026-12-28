@@ -10,6 +10,7 @@
  * Exits non-zero if anything is wrong, so it can gate a deploy.
  */
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const base = (process.argv[2] || '').replace(/\/$/, '');
 if (!base) {
@@ -41,7 +42,7 @@ async function check(label, path, want, follow = false) {
 
 console.log(`\n${c.bold}Pages answer, and without a redirect${c.off}`);
 for (const p of ['/', '/index.html', '/our-church.html', '/beliefs.html', '/gospel.html',
-                 '/ministries.html', '/torch.html', '/style.css', '/main.js',
+                 '/ministries.html', '/outreach.html', '/torch.html', '/style.css', '/main.js',
                  '/sitemap.xml', '/robots.txt', '/img/roanoke-baptist-church-logo.png']) {
   await check('page', p, 200);
 }
@@ -53,7 +54,8 @@ console.log(`\n${c.bold}The editor is locked${c.off}`);
 // login page before the request reaches the worker. Until then the worker
 // rejects it itself. A 200 is the only real failure here.
 for (const p of ['/admin', '/admin/', '/admin/index.html', '/admin/admin.js', '/admin/admin.css',
-                 '/api/admin/issues', '/api/admin/whoami']) {
+                 '/admin/torch.html', '/admin/editor.js', '/admin/model.js', '/admin/preview/index.html',
+                 '/api/admin/issues', '/api/admin/whoami', '/api/admin/site/state', '/api/admin/site/people']) {
   await checkLocked(p);
 }
 
@@ -81,7 +83,9 @@ console.log(`\n${c.bold}Nothing that is not web content is served${c.off}`);
 for (const p of ['/wrangler.jsonc', '/package.json', '/package-lock.json', '/schema.sql',
                  '/seed-2026-08.sql', '/setup.mjs', '/verify.mjs', '/README.md', '/CLAUDE.md',
                  '/.gitignore', '/.assetsignore', '/.dev.vars', '/.env',
-                 '/worker/index.js', '/worker/access.js', '/worker/torch.js',
+                 '/worker/index.js', '/worker/access.js', '/worker/torch.js', '/worker/store.js', '/worker/seed.js',
+                 '/seed-site.mjs', '/sync-site.mjs', '/test-site.mjs', '/migrations/0002-site-editor.sql', '/_claude-state.md',
+                 '/api/site/photo/' + 'a'.repeat(24) + '.jpg',
                  '/node_modules/wrangler/package.json',
                  '/The%20Torch;%20August%202026.pdf']) {
   await check('private', p, 404, true);
@@ -101,6 +105,23 @@ for (const f of ['admin/admin.js', 'admin/parse-torch.js', 'main.js']) {
     failures.push(f + ' does not parse: ' + e.message);
     console.log('  ' + c.red + 'FAIL' + c.off + ' ' + f + ': ' + e.message);
   }
+}
+
+// Modules cannot go through new Function, so node reads them for syntax instead.
+for (const f of ['admin/editor.js', 'admin/ui.js', 'admin/model.js']) {
+  const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(f, 'utf8'), encoding: 'utf8' });
+  if (r.status === 0) { pass++; console.log('  ' + c.green + 'ok' + c.off + '   ' + f); }
+  else { failures.push(f + ' does not parse: ' + r.stderr.slice(0, 200)); console.log('  ' + c.red + 'FAIL' + c.off + ' ' + f); }
+}
+
+console.log(`\n${c.bold}The pages come from the database${c.off}`);
+// A page that fell back to the file looks right and is out of date, so ask the header.
+for (const p of ['/', '/our-church.html', '/beliefs.html', '/gospel.html', '/ministries.html', '/outreach.html', '/torch.html']) {
+  const r = await fetch(base + p);
+  await r.text();
+  const from = r.headers.get('x-site-content');
+  if (from === 'live') { pass++; console.log('  ' + c.green + 'ok' + c.off + '   ' + p); }
+  else { failures.push(p + ' is showing the copy in the file (' + from + ')'); console.log('  ' + c.red + 'FAIL' + c.off + ' ' + p + ' ' + from); }
 }
 
 console.log(`\n${c.bold}The Torch page${c.off}`);

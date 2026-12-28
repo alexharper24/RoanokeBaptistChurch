@@ -1234,11 +1234,18 @@ function upload(file, kind, slot) {
     .then(function (r) { $('whoami').textContent = 'Signed in as ' + r.email; })
     .catch(function (e) { $('whoami').textContent = 'Not signed in'; banner(e.message, 'bad'); });
 
-  loadIssueList().catch(function () {});
+  // The website editor's Today screen links here with the month it means, so the
+  // right issue is open on arrival, or a new one is started on that month.
+  var askedFor = (location.search.match(/[?&]month=(\d{4}-\d{2})(?:&|$)/) || [])[1];
+  loadIssueList().then(function () {
+    if (!askedFor) return;
+    var sel = $('issueList');
+    if (sel.querySelector('option[value="' + askedFor + '"]')) { sel.value = askedFor; sel.onchange(); }
+  }).catch(function () {});
 
   // A sensible default: this month, and one empty event row to start from.
   (function () {
-    var d = new Date();
+    var d = askedFor ? new Date(askedFor + '-15T12:00:00') : new Date();
     $('issueMonth').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     $('issueLabel').value = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
     $('eventRows').appendChild(eventRow());

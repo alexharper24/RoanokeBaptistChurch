@@ -1,6 +1,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "roanoke-baptist",
+	// Alex's own account. Several client accounts share the same sign-in, so this is
+	// named rather than left for wrangler to ask about.
+	"account_id": "8deb46801616202e202899dc565f65d5",
 	"main": "worker/index.js",
 	// Off deliberately. A preview URL (<version>-roanoke-baptist.alexharper.workers.dev)
 	// is a different hostname, so the Access application covering /admin on the
@@ -28,8 +31,9 @@
 		// switches off the implicit "/" to index.html mapping, so the Worker does
 		// that one route itself (see run_worker_first below).
 		"html_handling": "none",
-		// Only these paths pay for a Worker invocation. Everything else (every
-		// other page, the stylesheet, the images) is served straight from the edge.
+		// Only these paths pay for a Worker invocation. The pages are here because
+		// their words and photos come from the database. The stylesheet, scripts
+		// and committed images are served straight from the edge.
 		// "/" is here because html_handling "none" turns off the directory-index
 		// mapping; the Worker serves index.html for it.
 		"run_worker_first": [
@@ -37,6 +41,12 @@
 			"/api/*",
 			"/admin",
 			"/admin/*",
+			"/index.html",
+			"/our-church.html",
+			"/beliefs.html",
+			"/gospel.html",
+			"/ministries.html",
+			"/outreach.html",
 			"/torch.html",
 			"/torch"
 		]
@@ -54,6 +64,11 @@
 	// without this the editor has to retype it. No setup beyond this binding.
 	"ai": {
 		"binding": "AI"
+	},
+	// The nightly backup. It runs hourly and does its work once a day, so a night
+	// that failed is taken an hour later.
+	"triggers": {
+		"crons": ["17 * * * *"]
 	},
 	// Uploaded PDFs and feature graphics. Create with:  wrangler r2 bucket create roanoke-torch-files
 	"r2_buckets": [
