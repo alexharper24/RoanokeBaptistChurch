@@ -190,8 +190,9 @@ open them.
 - **Ministry photos (2026-11-05).** Each ministry card uses a photo the church supplied: `img/ministry-*.jpg` and `ministry-christian-school.png` on Ministries, `img/outreach-bus.jpg` and `outreach-missions.jpg` on Outreach. The school logo is shown whole on white, because cropping a logo to the 4 by 3 frame cut it off. The bus photo is anchored left for the same reason. The photos from before are still in `img/` and unused.
 - The welcome/building photo is low-resolution; a higher-resolution original would sharpen it.
 - The choir photo leads the "Life At Roanoke Baptist" gallery on **Our Church**, and the "Boldly Go!" flag display anchors a missions banner at the bottom of **Outreach**. Full-size originals are kept in `img/archive/`; the web copies in `img/` are resized to 1200px wide.
-- The Torch page now shows **August 2026**, transcribed from the printed PDF, minus the birthdays and anniversaries. Two graphics were lifted out of that PDF (`img/torch-2026-08-*.jpg`); the rest of its images are clip art and were left behind.
+- The Torch file in this repo holds **August 2026** as the fallback, transcribed from the printed PDF, minus the birthdays and anniversaries. Visitors see the latest issue from the database. Two graphics were lifted out of that PDF (`img/torch-2026-08-*.jpg`); the rest of its images are clip art and were left behind.
 - **Hosting:** the site and editor run in the church's own Cloudflare account since 2026-12-31. The old address in Alex's account forwards to it.
+- **Editor address:** staff sign in at https://admin.roanokebaptist.workers.dev. It is a small Worker named `admin` that hands every request to the website's Worker. Deploy it with `wrangler deploy --config wrangler.admin.jsonc`, which is only needed when `worker/admin-host.js` changes.
 - **Pending:** the DNS cutover (see `_claude-state.md`).
 - **Not yet decided:** the September 5 Steele/Bachman wedding was in the printed August issue but is left off the website, since it names private individuals on a page anyone can read. Add it back if the church would rather it were public.
 

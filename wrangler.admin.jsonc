@@ -1,0 +1,11 @@
+{
+	// See worker/admin-host.js. Deploy with: wrangler deploy --config wrangler.admin.jsonc
+	"name": "admin",
+	"account_id": "3aa69739c4c7fa372f1e095b0ef35647",
+	"main": "worker/admin-host.js",
+	"compatibility_date": "2026-08-17",
+	"workers_dev": true,
+	// Off for the same reason as in wrangler.jsonc. Access does not cover a preview address.
+	"preview_urls": false,
+	"services": [{ "binding": "SITE", "service": "roanoke-baptist" }]
+}

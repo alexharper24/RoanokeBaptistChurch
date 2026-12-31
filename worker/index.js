@@ -94,11 +94,23 @@ const MOVED = { '/about-us': '/our-church.html', '/ministries': '/ministries.htm
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    let path = url.pathname;
 
     if (url.hostname.startsWith('www.') || MOVED[path]) {
       const to = `https://${url.host.replace(/^www\./, '')}${MOVED[path] || path}${url.search}`;
       return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'max-age=3600' } });
+    }
+
+    // The editor has an address of its own (worker/admin-host.js). There, "/" is the editor and the
+    // public pages send you to the website. On the website, the editor's paths send you there.
+    const editorPath = path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');
+    const go = (to) => new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } });
+    if (url.origin === env.ADMIN_URL) {
+      if (path === '/') path = url.pathname = '/admin';
+      else if (PAGES.has(path) || path === '/torch' || path === '/torch.html') return go(env.SITE_URL + (path === '/index.html' ? '/' : path) + url.search);
+    } else if (editorPath && env.ADMIN_URL && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      if (path.startsWith('/api/')) return securityHeaders(new Response(JSON.stringify({ error: 'The editor has moved.' }), { status: 403, headers: { 'Content-Type': 'application/json' } }));
+      return go(env.ADMIN_URL + (path === '/admin' ? '/' : path) + url.search);
     }
 
     try {
@@ -127,7 +139,7 @@ export default {
       }
 
       // ---- admin (Access-protected) ---------------------------------------
-      if (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/')) {
+      if (path === '/admin' || editorPath) {
         const auth = await identify(request, env);
         if (!auth.ok) {
           const wantsJson = path.startsWith('/api/');
@@ -142,7 +154,7 @@ export default {
                     `<body style="font-family:system-ui;max-width:32rem;margin:15vh auto;padding:0 1.5rem;line-height:1.6">` +
                     `<h1 style="font-size:1.4rem">Sign in required</h1>` +
                     `<p>This page is for church staff. ${String(auth.reason).replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</p>` +
-                    `<p><a href="/">Back to the website</a></p>`,
+                    `<p><a href="/index.html">Back to the website</a></p>`,
                   { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
                 )
           );
@@ -169,7 +181,7 @@ export default {
         }
 
         // Serve the admin page itself from static assets.
-        const assetUrl = new URL(request.url);
+        const assetUrl = new URL(url);
         if (assetUrl.pathname === '/admin' || assetUrl.pathname === '/admin/') assetUrl.pathname = '/admin/index.html';
         const res = await env.ASSETS.fetch(new Request(assetUrl, request));
         return securityHeaders(

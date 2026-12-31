@@ -60,10 +60,15 @@ for (const p of ['/admin', '/admin/', '/admin/index.html', '/admin/admin.js', '/
   await checkLocked(p);
 }
 
-async function checkLocked(path) {
+const admin = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8').match(/"ADMIN_URL": "([^"]+)"/)[1];
+for (const p of ['/', '/admin', '/admin/editor.js', '/admin/torch.html', '/index.html', '/style.css', '/api/admin/whoami', '/api/admin/site/people']) {
+  await checkLocked(p, admin);
+}
+
+async function checkLocked(path, host = base) {
   let got, dest = '';
   try {
-    const r = await fetch(base + path, { redirect: 'manual' });
+    const r = await fetch(host + path, { redirect: 'manual' });
     got = r.status;
     dest = r.headers.get('location') || '';
   } catch (e) {
@@ -73,9 +78,9 @@ async function checkLocked(path) {
   const viaWorker = got === 403;
   if (viaAccess || viaWorker) {
     pass++;
-    console.log('  ' + c.green + 'ok' + c.off + '   ' + got + ' ' + path + ' ' + c.dim + (viaAccess ? '(Access login)' : '(worker refused)') + c.off);
+    console.log('  ' + c.green + 'ok' + c.off + '   ' + got + ' ' + (host === base ? "" : host) + path + ' ' + c.dim + (viaAccess ? '(Access login)' : '(worker refused)') + c.off);
   } else {
-    failures.push(path + ' returned ' + got + ' and is NOT protected');
+    failures.push(host + path + ' returned ' + got + ' and is NOT protected');
     console.log('  ' + c.red + 'FAIL' + c.off + ' ' + got + ' ' + path + ' ' + c.dim + '(not protected)' + c.off);
   }
 }

@@ -426,7 +426,7 @@ async function doPublish(b) {
   if (busy) return; busy = true; b.disabled = true; b.textContent = 'Publishing…';
   try {
     await post('/api/admin/site/publish', { versions: Object.fromEntries(S.changed.map((k) => [k, S.sections[k].version])) });
-    await load(); render(); toast('Published. It is on the website now.', { act: ['View it', () => window.open('/', '_blank', 'noopener')] });
+    await load(); render(); toast('Published. It is on the website now.', { act: ['View it', () => window.open('/index.html', '_blank', 'noopener')] });
   } catch (e) { await load().catch(() => {}); render(); toast(e.message, { bad: true }); }
   busy = false;
 }

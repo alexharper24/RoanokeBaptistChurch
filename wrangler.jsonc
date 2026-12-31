@@ -81,6 +81,10 @@
 		}
 	],
 	"vars": {
+		// Where the website and its editor answer. The editor's address is a small Worker of its own,
+		// deployed with wrangler.admin.jsonc.
+		"SITE_URL": "https://roanoke-baptist.roanokebaptist.workers.dev",
+		"ADMIN_URL": "https://admin.roanokebaptist.workers.dev",
 		// Your Zero Trust team domain, e.g. "infinitesolutions" for
 		// infinitesolutions.cloudflareaccess.com. Used to fetch the Access
 		// public keys that sign the admin login assertion.
