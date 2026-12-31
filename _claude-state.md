@@ -16,7 +16,9 @@ open:
   - {id: g4-search-consoles, gate: G4, blocked_on: alex, item: "Google Search Console and Bing Webmaster Tools verified with the sitemap submitted"}
   - {id: g5-gbp, gate: G5, blocked_on: alex, item: "Google Business Profile complete and pointing at the site"}
   - {id: torch-fallback, gate: G3, blocked_on: claude, item: "The fallback issue written into torch.html is August 2026. Bring it up to the latest published issue"}
+  - {id: g4-privacy-page, gate: G4, blocked_on: alex, item: "Privacy page wording drafted in chat 2026-12-31 and waiting on approval. Once it is up, add its link to the Google project's Branding page and publish the Google app, which is in testing with 2 test users"}
 closed:
+  - {id: g3-google-signin, closed: 2026-12-31, evidence: "Google project roanoke-baptist-church. The sign-in page shows Google beside the emailed code. Alex still to test it"}
   - {id: g3-editor-address, closed: 2026-12-31, evidence: "The editor answers at admin.roanokebaptist.workers.dev behind the same sign-in list. The website's /admin forwards there"}
   - {id: g3-torch-2027-01, closed: 2026-12-31, evidence: "January 2027 Torch published from the PDF on the GoDaddy site, read against the print, without the birthdays and anniversaries. The PDF is private in storage"}
   - {id: g4-own-account, closed: 2026-12-31, evidence: "Serving from 3aa69739c4c7fa372f1e095b0ef35647. All 7 tables matched row for row, 17 of 17 stored files matched by hash, 7 pages identical to the old address, verify.mjs 70 of 70"}
