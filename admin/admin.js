@@ -5,7 +5,20 @@
   var $ = function (id) { return document.getElementById(id); };
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-  var state = { featureImageKey: null, pdfKey: null, dirty: false };
+  // loaded: the saved issue this form was opened from. month: the month its contents are for.
+  var state = { featureImageKey: null, pdfKey: null, dirty: false, loaded: null, month: null };
+
+  function fileUrl(key) {
+    return /^img\//.test(key) ? '/' + key : '/api/admin/file/' + encodeURIComponent(key);
+  }
+  function showFeature(key) {
+    state.featureImageKey = key || null;
+    var img = $('featPreview');
+    if (key) img.src = fileUrl(key); else img.removeAttribute('src');
+    img.hidden = !key;
+    $('featRemove').hidden = !key;
+    $('featImage').value = '';
+  }
 
   // ---------------------------------------------------------------- helpers
   function banner(msg, kind) {
@@ -64,7 +77,7 @@
         name: l.querySelector('.n').value.trim(),
         detail: l.querySelector('.t').value.trim(),
       };
-    }).filter(function (r) { return r.date || r.name; });
+    }).filter(function (r) { return r.date || r.name || r.detail; });
   }
 
   $('addEvent').onclick = function () { $('eventRows').appendChild(eventRow()); markDirty(); };
@@ -85,7 +98,7 @@
         '<label class="st-wrap" title="Regular sections sit below the month\'s own items on the page"><input class="st" type="checkbox"> Regular</label>' +
         '<button type="button" class="btn btn-x mv" data-dir="-1" aria-label="Move this section up" title="Move up">&#9650;</button>' +
         '<button type="button" class="btn btn-x mv" data-dir="1" aria-label="Move this section down" title="Move down">&#9660;</button>' +
-        '<button type="button" class="btn btn-x" aria-label="Remove this section">Remove section</button>' +
+        '<button type="button" class="btn btn-x rm" aria-label="Remove this section">Remove section</button>' +
       '</div>' +
       '<div class="rows"></div>' +
       '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn add-row">Add a dated line</button></div>' +
@@ -95,11 +108,11 @@
       '<div class="row"><label class="field"><span>Picture for this section <em>optional</em></span>' +
         '<input class="i" type="file" accept="image/jpeg,image/png,image/webp">' +
         '<small class="istatus"></small></label>' +
-        '<div class="field"><span>&nbsp;</span><img class="ipreview thumb" alt="" hidden></div></div>' +
+        '<div class="field"><span>&nbsp;</span><img class="ipreview thumb" alt="" hidden>' + '<button type="button" class="btn btn-x xpic" hidden>Remove picture</button>' + '</div></div>' +
       '<div class="row"><label class="field"><span>Second picture <em>optional, shown beside the first</em></span>' +
         '<input class="i2" type="file" accept="image/jpeg,image/png,image/webp">' +
         '<small class="istatus2"></small></label>' +
-        '<div class="field"><span>&nbsp;</span><img class="ipreview2 thumb" alt="" hidden></div></div>';
+        '<div class="field"><span>&nbsp;</span><img class="ipreview2 thumb" alt="" hidden>' + '<button type="button" class="btn btn-x xpic2" hidden>Remove picture</button>' + '</div></div>';
 
     box.querySelector('.h').value = c.heading || '';
     box.querySelector('.a').value = c.accent || '';
@@ -184,7 +197,27 @@
         })
         .catch(function (e) { status.textContent = e.message; });
     };
-    box.querySelector('.card-head button').onclick = function () { box.remove(); markDirty(); };
+    // By its own class. Asking for the first button in the heading found the
+    // move-up arrow, so moving a section up deleted it.
+    box.querySelector('.rm').onclick = function () { box.remove(); markDirty(); schedulePreview(); };
+    [['.ipreview', '.xpic', 'image', 'imageW', 'imageH', '.i', '.istatus'],
+     ['.ipreview2', '.xpic2', 'image2', 'imageW2', 'imageH2', '.i2', '.istatus2']].forEach(function (p) {
+      var img = box.querySelector(p[0]);
+      var x = box.querySelector(p[1]);
+      x.hidden = img.hidden;
+      new MutationObserver(function () { x.hidden = img.hidden; }).observe(img, { attributes: true, attributeFilter: ['hidden'] });
+      x.onclick = function () {
+        box.dataset[p[2]] = '';
+        delete box.dataset[p[3]];
+        delete box.dataset[p[4]];
+        img.hidden = true;
+        img.removeAttribute('src');
+        box.querySelector(p[5]).value = '';
+        box.querySelector(p[6]).textContent = '';
+        markDirty();
+        schedulePreview();
+      };
+    });
     return box;
   }
 
@@ -205,7 +238,7 @@
         image2_w: box.dataset.imageW2 ? Number(box.dataset.imageW2) : null,
         image2_h: box.dataset.imageH2 ? Number(box.dataset.imageH2) : null,
       };
-    }).filter(function (c) { return c.heading || c.body || c.rows.length; });
+    }).filter(function (c) { return c.heading || c.body || c.rows.length || c.image || c.image2; });
   }
 
   // ----------------------------------------------------------- paste parser
@@ -271,6 +304,18 @@
   // text if the PDF will not read. Both end up in the same parser.
 
   function applyParsed(r, sourceLabel) {
+    // Another month's newsletter starts clean. Last month's featured item and its
+    // picture used to stay, and so did the tick that makes the PDF public.
+    if (r.slug && state.month && r.slug !== state.month) {
+      ['featKicker', 'featTitle', 'featWhen', 'featBody', 'verseText', 'verseRef'].forEach(function (id) { $(id).value = ''; });
+      showFeature(null);
+      dropPdf();
+      state.loaded = null;
+      $('issueList').value = '';
+    }
+    // No month found: it may not be the month that is open, so saving asks first.
+    if (!r.slug) { state.loaded = null; dropPdf(); }
+    if (r.slug) state.month = r.slug;
     if (r.slug) $('issueMonth').value = r.slug;
     if (r.issue_label) $('issueLabel').value = r.issue_label;
     if (r.verse_text) $('verseText').value = r.verse_text;
@@ -769,12 +814,7 @@
         var slot = target === 'feature' ? null : 'sec' + (Number(target) + 1) + (second ? 'b' : '');
         return upload(file, 'image', slot).then(function (r) {
           if (target === 'feature') {
-            state.featureImageKey = r.key;
-            var fp = $('featPreview');
-            if (fp) {
-              fp.src = '/api/admin/file/' + encodeURIComponent(r.key) + '#' + Date.now();
-              fp.hidden = false;
-            }
+            showFeature(r.key);
           } else {
             var box = $('cardList').children[Number(target)];
             if (box) {
@@ -917,7 +957,7 @@
       $('featKicker').value = 'This Month';
       $('featTitle').value = best.heading;
       $('featWhen').value = when.trim();
-      $('featBody').value = body || rows.map(function (x) { return x.date + ': ' + x.name + (x.detail ? ', ' + x.detail : ''); }).join('\n');
+      $('featBody').value = body || rows.map(function (x) { return '- ' + x.date + ': ' + x.name + (x.detail ? ', ' + x.detail : ''); }).join('\n');
       box.remove();
       dropFeatureDuplicate();
       markDirty();
@@ -968,11 +1008,50 @@
     if (!v) return;
     var p = v.split('-');
     var label = MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
-    if (!$('issueLabel').value.trim()) $('issueLabel').value = label;
+    // Follow the month unless the name was typed by hand.
+    var was = $('issueLabel').value.trim();
+    if (!was || new RegExp('^(' + MONTHS.join('|') + ') \\d{4}$').test(was)) $('issueLabel').value = label;
+    if (state.pdfKey && state.pdfKey !== 'issues/' + v + '.pdf') dropPdf();
+    state.month = v;
+    markDirty();
+    schedulePreview();
   };
 
   // --------------------------------------------------------------- uploads
-function upload(file, kind, slot) {
+  function dropPdf() {
+    state.pdfKey = null;
+    $('pdfPublic').checked = false;
+    $('pdfCurrent').textContent = '';
+    $('pdfFile').value = '';
+  }
+
+  // A photo straight off a phone is 4000px wide and can be over the size limit. The
+  // page never draws one past 900px, so 1800 keeps it sharp on every screen.
+  var MAX_SIDE = 1800;
+  function shrink(file) {
+    if (!window.createImageBitmap) return Promise.resolve(file);
+    return createImageBitmap(file).then(function (bmp) {
+      var k = MAX_SIDE / Math.max(bmp.width, bmp.height);
+      if (k >= 1 && file.size < 1500000) return file;
+      k = Math.min(1, k);
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(bmp.width * k);
+      cv.height = Math.round(bmp.height * k);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      return new Promise(function (res) {
+        cv.toBlob(function (b) {
+          res(b && b.size < file.size ? new File([b], 'picture', { type: b.type }) : file);
+        }, file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp', 0.88);
+      });
+    }).catch(function () { throw new Error('That picture could not be opened. Save it as a JPG or PNG and try again.'); });
+  }
+
+  function upload(file, kind, slot) {
+    if (kind === 'image') return shrink(file).then(function (f) { return send(f, kind, slot); });
+    return send(file, kind, slot);
+  }
+
+  function send(file, kind, slot) {
     var slug = $('issueMonth').value;
     if (!slug) return Promise.reject(new Error('Choose the month first.'));
     var fd = new FormData();
@@ -988,14 +1067,14 @@ function upload(file, kind, slot) {
     if (!f) return;
     banner('Uploading the artwork...', 'ok');
     upload(f, 'image').then(function (r) {
-      state.featureImageKey = r.key;
-      var img = $('featPreview');
-      img.src = '/api/admin/file/' + encodeURIComponent(r.key) + '#' + Date.now();
-      img.hidden = false;
+      showFeature(r.key);
       banner('Artwork uploaded.', 'ok');
       markDirty();
+      schedulePreview();
     }).catch(function (e) { banner(e.message, 'bad'); });
   };
+
+  $('featRemove').onclick = function () { showFeature(null); markDirty(); schedulePreview(); };
 
   $('pdfFile').onchange = function () {
     var f = this.files[0];
@@ -1029,8 +1108,10 @@ function upload(file, kind, slot) {
     };
   }
 
-  function save(status, acknowledged) {
+  function save(status, acknowledged, replace) {
     var payload = gather(status);
+    payload.loaded = state.loaded;
+    if (replace) payload.replace = true;
     if (!payload.slug) { note($('saveNote'), 'Choose the month first.', 'bad'); return; }
     if (!payload.issue_label) { note($('saveNote'), 'Give the issue a name.', 'bad'); return; }
     if (acknowledged) payload.acknowledge_privacy = true;
@@ -1042,11 +1123,19 @@ function upload(file, kind, slot) {
       body: JSON.stringify(payload),
     }).then(function (r) {
       state.dirty = false;
+      state.loaded = state.month = r.slug;
       note($('saveNote'), r.status === 'published' ? 'Published. The website is updated.' : 'Draft saved.', 'ok');
       banner('');
       loadIssueList();
     }).catch(function (e) {
-      if (e.status === 409 && e.data && e.data.warnings) { showPrivacy(e.data.warnings, status); return; }
+      if (e.status === 409 && e.data && e.data.exists) {
+        var x = e.data.exists;
+        if (confirm('There is already a ' + (x.status === 'published' ? 'published' : 'saved') + ' ' + x.label +
+          ' issue. Saving this will replace it. Replace it?')) { save(status, acknowledged, true); return; }
+        note($('saveNote'), 'Nothing was saved.', '');
+        return;
+      }
+      if (e.status === 409 && e.data && e.data.warnings) { pendingReplace = !!replace; showPrivacy(e.data.warnings, status); return; }
       note($('saveNote'), e.message, 'bad');
     });
   }
@@ -1103,6 +1192,7 @@ function upload(file, kind, slot) {
       setTimeout(grow, 150);
       setTimeout(grow, 900);
       if (scroll) setTimeout(function () { try { frame.contentWindow.scrollTo(0, scroll); } catch (e) {} }, 60);
+      setTimeout(function () { worthALook(doc); }, 1200);
       note($('previewNote'), 'Up to date.', 'ok');
     }).catch(function (e) {
       note($('previewNote'), e.message, 'bad');
@@ -1110,6 +1200,38 @@ function upload(file, kind, slot) {
       previewBusy = false;
       if (previewAgain) { previewAgain = false; schedulePreview(); }
     });
+  }
+
+  // What the page will show that staff may not have meant. None of it stops a publish.
+  function worthALook(doc) {
+    var out = [];
+    var v = gather('draft');
+    var key = function (t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var small = function (img, what) {
+      if (!img.complete) return;
+      if (!img.naturalWidth) out.push('The picture in ' + what + ' did not load. Upload it again.');
+      else if (img.naturalWidth < 300) out.push('The picture in ' + what + ' is only ' + img.naturalWidth +
+        ' pixels wide, so it shows small. Upload the original if there is one.');
+    };
+    var feat = doc.querySelector('.torch-feature-img');
+    if (feat) small(feat, 'the featured item');
+    if (feat && !v.feature_title) out.push('The featured item has a picture and no title.');
+    Array.prototype.forEach.call(doc.querySelectorAll('.torch-card > .torch-card-img'), function (img) {
+      var h = img.parentNode.querySelector('h4');
+      small(img, h ? '"' + h.textContent + '"' : 'a section with no heading');
+    });
+    v.cards.forEach(function (c) {
+      var name = '"' + c.heading + '"';
+      if (c.heading && !c.body && !c.rows.length && !c.image && !c.image2) out.push(name + ' has a heading and nothing under it.');
+      if (c.heading && key(c.heading) === key(v.feature_title)) out.push(name + ' has the same name as the featured item, so the page leaves the section out.');
+      if (key(c.heading) === 'upcomingevents' && v.events.length) out.push('"Upcoming Events" is on the page twice, once as a section and once as the list.');
+    });
+    v.events.forEach(function (e) {
+      if (!e.date) out.push('"' + (e.name || e.detail) + '" has no date.');
+      else if (!e.name) out.push(e.date + ' has a date and no event.');
+    });
+    $('lookList').innerHTML = out.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    $('look').hidden = !out.length;
   }
 
   $('previewBtn').onclick = function () {
@@ -1158,6 +1280,7 @@ function upload(file, kind, slot) {
 
   // -------------------------------------------------------------- privacy
   var pendingStatus = null;
+  var pendingReplace = false;
   function closePrivacy() {
     $('privacyModal').hidden = true;
   }
@@ -1177,7 +1300,7 @@ function upload(file, kind, slot) {
     $('privacyModal').hidden = false;
   }
   $('privacyBack').onclick = function () { closePrivacy(); note($('saveNote'), 'Nothing was saved.', ''); };
-  $('privacyGo').onclick = function () { closePrivacy(); save(pendingStatus, true); };
+  $('privacyGo').onclick = function () { closePrivacy(); save(pendingStatus, true, pendingReplace); };
   // Escape, and a click on the backdrop, both close it.
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !$('privacyModal').hidden) { closePrivacy(); note($('saveNote'), 'Nothing was saved.', ''); }
@@ -1188,7 +1311,7 @@ function upload(file, kind, slot) {
 
   // ---------------------------------------------------------------- loading
   function fill(issue) {
-    $('issueMonth').value = issue.slug;
+    $('issueMonth').value = issue.slug || '';
     $('issueLabel').value = issue.issue_label || '';
     $('verseText').value = issue.verse_text || '';
     $('verseRef').value = issue.verse_ref || '';
@@ -1196,15 +1319,12 @@ function upload(file, kind, slot) {
     $('featTitle').value = issue.feature_title || '';
     $('featWhen').value = issue.feature_when || '';
     $('featBody').value = issue.feature_body || '';
-    state.featureImageKey = issue.feature_image || null;
+    showFeature(issue.feature_image);
+    state.loaded = state.month = issue.slug;
+    $('pdfFile').value = '';
     state.pdfKey = issue.pdf_key || null;
     $('pdfPublic').checked = !!issue.pdf_public;
     $('pdfCurrent').textContent = issue.pdf_key ? 'A PDF is already on file.' : '';
-    if (issue.feature_image) {
-      var img = $('featPreview');
-      img.src = '/api/admin/file/' + encodeURIComponent(issue.feature_image);
-      img.hidden = false;
-    }
     $('eventRows').innerHTML = '';
     (issue.events || []).forEach(function (e) { $('eventRows').appendChild(eventRow(e)); });
     $('cardList').innerHTML = '';
@@ -1229,8 +1349,17 @@ function upload(file, kind, slot) {
 
   $('issueList').onchange = function () {
     var slug = this.value;
-    if (!slug) return;
-    if (state.dirty && !confirm('You have unsaved changes. Load the other issue anyway?')) { this.value = ''; return; }
+    if (state.dirty && !confirm('You have unsaved changes. ' + (slug ? 'Load the other issue' : 'Start a new issue') + ' anyway?')) {
+      this.value = state.loaded || '';
+      return;
+    }
+    if (!slug) {
+      fill({});
+      startMonth(new Date());
+      if (!$('previewPanel').hidden) renderPreview();
+      banner('');
+      return;
+    }
     api('/api/admin/issue/' + slug).then(function (r) {
       fill(r.issue);
       if (!$('previewPanel').hidden) renderPreview();
@@ -1253,11 +1382,14 @@ function upload(file, kind, slot) {
   }).catch(function () {});
 
   // A sensible default: this month, and one empty event row to start from.
-  (function () {
-    var d = askedFor ? new Date(askedFor + '-15T12:00:00') : new Date();
+  function startMonth(d) {
+    state.loaded = null;
     $('issueMonth').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     $('issueLabel').value = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    state.month = $('issueMonth').value;
+    $('eventRows').innerHTML = '';
     $('eventRows').appendChild(eventRow());
     state.dirty = false;
-  })();
+  }
+  startMonth(askedFor ? new Date(askedFor + '-15T12:00:00') : new Date());
 })();

@@ -24,6 +24,30 @@ const ok = (name, cond, extra) => {
   else { fails.push(name); console.log('  FAIL ' + name + (extra !== undefined ? '  => ' + JSON.stringify(extra) : '')); }
 };
 
+// ------------------------------------------------- content that broke the page
+// Each of these went wrong on the page before 2026-12-31.
+console.log('\nAwkward content');
+{
+  const card = (heading, body, o = {}) => ({ heading, body, rows: [], ...o });
+  const show = (o) => renderIssue({ slug: '2027-02', issue_label: 'February 2027', events: [], cards: [], ...o });
+  const has = (h, t) => h.includes(t);
+  ok('a featured picture with no title still shows', has(show({ feature_image: 'img/a.jpg' }), 'src="img/a.jpg"'));
+  ok('the featured text keeps its separate points', (show({ feature_title: 'x', feature_body: '- a\n- b' }).match(/<li>/g) || []).length === 2);
+  ok('a second picture shows after the first is removed', has(show({ cards: [card('x', '', { image2: 'img/b.jpg' })] }), 'img/b.jpg'));
+  ok('a tall picture is held to 440px', has(show({ cards: [card('x', '', { image: 'img/a.jpg', image_w: 600, image_h: 1600 })] }), 'style="width:165px"'));
+  ok('a small picture is never enlarged', has(show({ cards: [card('x', '', { image: 'img/a.jpg', image_w: 90, image_h: 90 })] }), 'style="width:90px"'));
+  ok('a section with no heading gets room at the top', has(show({ cards: [card('', 'words')] }), 'no-head'));
+  ok('one section sits in one column', has(show({ cards: [card('x', 'y')] }), 'torch-grid single'));
+  ok('no sections leaves no empty grid', !has(show({}), 'torch-grid'));
+  ok('an event with no date has no empty date box', !has(show({ events: [{ date: '', name: 'Supper' }] }), 'ev-date'));
+  ok('"February 2027 Issue" is not doubled', !has(show({ issue_label: 'February 2027 Issue' }), 'Issue Issue'));
+  ok('quotes typed around the verse are not doubled', has(show({ verse_text: '\u201cA verse.\u201d' }), '>"A verse." <'));
+  ok('the dash rule covers headings and dates', !/[\u2014]/.test(show({ cards: [card('Teens \u2014 News', 'x', { rows: [{ date: 'May 1\u20142', name: 'Trip' }] })] })));
+  const many = Array.from({ length: 40 }, (_, i) => ({ date: 'May ' + i, name: 'Event ' + i }));
+  const long = show({ events: many, cards: [card('a', 'b'), card('c', 'd')] });
+  ok('a very long list takes the full width', has(long, 'torch-card wide') && (long.match(/class="event-row"/g) || []).length === 40);
+}
+
 // ---------------------------------------------------------------- privacy
 console.log('\nPrivacy guard');
 const birthdays = ['Charlotte Pfeiffer—8/3', 'Havannah Lambert—8/5', 'Isabella Stidd—8/8'].join('\n');

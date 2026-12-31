@@ -79,12 +79,12 @@ const STAFF = [
 
 function renderRows(rows) {
   return (rows || [])
-    .filter((r) => r && (r.date || r.name))
+    .filter((r) => r && (r.date || r.name || r.detail))
     .map(
       (r) =>
-        `<div class="event-row"><div class="ev-date">${esc(r.date)}</div>` +
+        `<div class="event-row">${r.date ? `<div class="ev-date">${escCopy(r.date)}</div>` : ''}` +
         `<div class="ev-name">${escCopy(r.name)}` +
-        (r.detail ? ` <span class="ev-time">&middot; ${escCopy(r.detail)}</span>` : '') +
+        (r.detail ? ` <span class="ev-time">${r.name ? '&middot; ' : ''}${escCopy(r.detail)}</span>` : '') +
         `</div></div>`
     )
     .join('\n');
@@ -165,6 +165,23 @@ const ROW_HEIGHT = 47;     // one dated line
 const LINE_HEIGHT = 26;    // one wrapped line of body text
 const PARA_GAP = 12;
 const IMAGE_HEIGHT = 180;  // varies 120-220 with aspect ratio; this is the middle
+// The tallest a section picture is drawn. style.css holds the same figures as the
+// backstop for a picture whose size was never recorded.
+const PIC_MAX = 440;
+const PAIR_MAX = 300;
+
+/** The width a picture is drawn at: never past its own size, never past the height cap. */
+function drawnWidth(w, h, room, cap) {
+  return Math.min(w, room, Math.round((cap * w) / h));
+}
+
+/** Lines a dated row takes. A long date takes room from the name beside it. */
+function rowHeight(r, contentWidth) {
+  const pill = Math.min(contentWidth * 0.45, Math.max(88, String(r.date || '').length * 7.2 + 22));
+  const words = String(r.name || '').length + (r.detail ? String(r.detail).length + 3 : 0);
+  const lines = Math.max(1, Math.ceil((words * 7.6) / (contentWidth - pill - 14)));
+  return ROW_HEIGHT + (lines - 1) * LINE_HEIGHT;
+}
 
 export function estimateCardHeight(card, charsPerLine, contentWidth) {
   let h = CARD_CHROME;
@@ -172,7 +189,7 @@ export function estimateCardHeight(card, charsPerLine, contentWidth) {
     // Two pictures share the row, each at half the card less the gap, so the
     // card grows by the taller of the two rather than by both.
     const half = Math.floor((contentWidth - 12) / 2);
-    const one = (w, ht) => (w && ht ? Math.round((Math.min(w, half) * ht) / w) : IMAGE_HEIGHT / 2);
+    const one = (w, ht) => (w && ht ? Math.round((drawnWidth(w, ht, half, PAIR_MAX) * ht) / w) : IMAGE_HEIGHT / 2);
     h += Math.max(one(card.image_w, card.image_h), one(card.image2_w, card.image2_h)) + 16;
   } else if (card.image) {
     // An image renders at its natural width, capped by the card. Knowing its
@@ -180,13 +197,13 @@ export function estimateCardHeight(card, charsPerLine, contentWidth) {
     // nearly 300px tall, where a 184px one is under 170px. Guessing a single
     // average here was the largest source of error in the column balance.
     if (card.image_w && card.image_h) {
-      const shown = Math.min(card.image_w, contentWidth);
+      const shown = drawnWidth(card.image_w, card.image_h, contentWidth, PIC_MAX);
       h += Math.round((shown * card.image_h) / card.image_w) + 16;
     } else {
       h += IMAGE_HEIGHT;
     }
   }
-  h += (card.rows || []).length * ROW_HEIGHT;
+  for (const r of card.rows || []) h += rowHeight(r, contentWidth);
   const points = bodyPoints(card.body);
   // A list item is indented, so it wraps a few characters sooner.
   const chars = points.length > 1 ? charsPerLine - 5 : charsPerLine;
@@ -286,31 +303,62 @@ export function balanceColumns(cards, start, penalty) {
 }
 
 
-function renderCard(card) {
+/** One point reads as a paragraph. Two or more were running together as a wall
+ *  of text, so they become a marked list. */
+function renderBody(text) {
+  const points = bodyPoints(text);
+  if (!points.length) return '';
+  if (points.length === 1) return '<p>' + escCopy(points[0]) + '</p>';
+  return '<ul class="torch-points">' + points.map((t) => '<li>' + escCopy(t) + '</li>').join('') + '</ul>';
+}
+
+function renderCard(card, wide) {
   const accent = ACCENTS.has(card.accent || '') ? card.accent || '' : '';
-  // One point reads as a paragraph. Two or more were running together as a
-  // wall of text, so they become a marked list.
-  const points = bodyPoints(card.body);
-  const body =
-    points.length > 1
-      ? '<ul class="torch-points">' + points.map(function (t) { return '<li>' + escCopy(t) + '</li>'; }).join('') + '</ul>'
-      : points.length === 1
-        ? '<p>' + escCopy(points[0]) + '</p>'
-        : '';
-  const src = imageSrc(card.image);
-  const src2 = imageSrc(card.image2);
-  const one = (s, alt) => `<img class="torch-card-img" src="${esc(s)}" alt="${esc(alt || card.heading || '')}" loading="lazy">`;
-  const img = src && src2
-    ? `<div class="torch-card-pair">${one(src, card.image_alt)}${one(src2, card.image2_alt)}</div>`
-    : src ? one(src, card.image_alt) : '';
+  const pics = [
+    { src: imageSrc(card.image), w: card.image_w, h: card.image_h, alt: card.image_alt },
+    { src: imageSrc(card.image2), w: card.image2_w, h: card.image2_h, alt: card.image2_alt },
+  ].filter((p) => p.src);
+  // The recorded size goes on the tag, so the page does not jump as pictures arrive.
+  const one = (p) => {
+    const w = Number(p.w), h = Number(p.h);
+    const size = w > 0 && h > 0
+      ? ` width="${w}" height="${h}" style="width:${drawnWidth(w, h, Infinity, pics.length > 1 ? PAIR_MAX : PIC_MAX)}px"` : '';
+    return `<img class="torch-card-img" src="${esc(p.src)}" alt="${esc(p.alt || card.heading || '')}"${size} loading="lazy">`;
+  };
+  const img = pics.length > 1 ? `<div class="torch-card-pair">${pics.map(one).join('')}</div>` : pics.map(one).join('');
+  const flow = renderRows(card.rows) + renderBody(card.body);
   return (
-    `<div class="torch-card${accent ? ' ' + accent : ''}">` +
-    (card.heading ? `<h4>${esc(card.heading)}</h4>` : '') +
+    `<div class="torch-card${accent ? ' ' + accent : ''}${card.heading ? '' : ' no-head'}${wide ? ' wide' : ''}">` +
+    (card.heading ? `<h4>${escCopy(card.heading)}</h4>` : '') +
     img +
-    renderRows(card.rows) +
-    body +
+    (wide ? `<div class="torch-flow">${flow}</div>` : flow) +
     `</div>`
   );
+}
+
+// One section far longer than everything else put together leaves the other column
+// mostly empty however the rest is split. It takes the full width instead, with its
+// lines in two columns.
+const WIDE_WHEN_LONGER_BY = 260;
+
+function takeWide(cards) {
+  if (cards.length < 2) return null;
+  const heights = cards.map((c) => estimateCardHeight(c, LEFT_CHARS, LEFT_WIDTH));
+  const total = heights.reduce((a, b) => a + b, 0);
+  const i = heights.indexOf(Math.max(...heights));
+  const lines = (cards[i].rows || []).length + bodyPoints(cards[i].body).length;
+  return lines >= 6 && heights[i] - (total - heights[i]) > WIDE_WHEN_LONGER_BY ? cards[i] : null;
+}
+
+function renderGrid(cards) {
+  const wide = takeWide(cards);
+  const cols = arrangeColumns(wide ? cards.filter((c) => c !== wide) : cards);
+  const sides = [cols.left, cols.right].filter((c) => c.length)
+    .map((c) => `<div>${c.map((x) => renderCard(x)).join('\n')}</div>`);
+  const grid = sides.length
+    ? `<div class="torch-grid${sides.length === 1 ? ' single' : ''}">\n    ${sides.join('\n    ')}\n  </div>` : '';
+  if (!wide) return grid;
+  return wide.standing ? grid + renderCard(wide, true) : renderCard(wide, true) + grid;
 }
 
 /** Full inner HTML for the #torchContent container. */
@@ -334,28 +382,26 @@ export function renderIssue(issue, opts = {}) {
   const dedupedCards = featKey
     ? allCards.filter((c) => String(c.heading || '').toLowerCase().replace(/[^a-z0-9]/g, '') !== featKey)
     : allCards;
-  const cols = arrangeColumns(dedupedCards);
-  const left = cols.left.map(renderCard).join('\n');
-  const right = cols.right.map(renderCard).join('\n');
 
   const featureSrc = imageSrc(issue.feature_image);
 
-  // With artwork the block runs two up, image beside the words. Centring a
-  // 471px graphic in a 1052px band left it marooned in dark space, and the
-  // source is too small to enlarge without going soft. Without artwork the
-  // block stays centred as before.
-  const feature = issue.feature_title
+  // With artwork the block runs two up, image beside the words. The picture is
+  // never drawn past its own size, because one lifted out of the PDF goes soft,
+  // and a tall poster is held to a set height (style.css). Without artwork the
+  // block stays centred. Any one part of it is enough for it to show: a picture
+  // with no title used to vanish from the page without a word.
+  const feature = issue.feature_title || issue.feature_body || issue.feature_when || featureSrc
     ? `<div class="torch-feature${featureSrc ? ' has-art' : ''}">` +
       (featureSrc
         ? `<div class="feature-art"><img class="torch-feature-img" src="${esc(featureSrc)}" alt="${esc(
-            issue.feature_title
-          )}" loading="lazy"></div>`
+            issue.feature_title || issue.feature_kicker || 'Featured this month'
+          )}"></div>`
         : '') +
       `<div class="feature-text">` +
       (issue.feature_kicker ? `<span class="section-label">${escCopy(issue.feature_kicker)}</span>` : '') +
-      `<h3>${escCopy(issue.feature_title)}</h3>` +
+      (issue.feature_title ? `<h3>${escCopy(issue.feature_title)}</h3>` : '') +
       (issue.feature_when ? `<p class="when">${escCopy(issue.feature_when)}</p>` : '') +
-      (issue.feature_body ? `<p>${escCopy(issue.feature_body)}</p>` : '') +
+      renderBody(issue.feature_body) +
       `</div></div>`
     : '';
 
@@ -377,8 +423,8 @@ export function renderIssue(issue, opts = {}) {
       <path d="M12 2c.4 3.2-1.8 4.6-3.1 6.4C7.4 10.1 6.5 11.9 6.5 14a5.5 5.5 0 0 0 11 0c0-2.3-1.1-4-2.4-5.6-.7.9-1.3 1.7-2.3 1.9.9-2.6.8-5.6-.8-8.3z" fill="url(#flameG)"/>
       <path d="M12 12c.2 1.5-.9 2.1-1.5 3-.5.7-.9 1.5-.9 2.4a2.4 2.4 0 0 0 4.8 0c0-1.2-.7-2-1.4-2.8-.4.4-.7.8-1.2.9.5-1.2.5-2.4.2-3.5z" fill="#fbf6f4" opacity="0.85"/>
     </svg>
-    <span class="torch-issue">${esc(issue.issue_label)} Issue</span>
-    ${issue.verse_text ? `<p class="torch-verse">"${escCopy(issue.verse_text)}" <span class="r">${esc(issue.verse_ref)}</span></p>` : ''}
+    <span class="torch-issue">${esc(String(issue.issue_label || '').replace(/\s+issue\s*$/i, ''))} Issue</span>
+    ${issue.verse_text ? `<p class="torch-verse">"${escCopy(String(issue.verse_text).trim().replace(/^["\u201c]+|["\u201d]+$/g, ''))}" <span class="r">${esc(issue.verse_ref)}</span></p>` : ''}
     <hr class="torch-rule">
   </div>
 
@@ -393,10 +439,7 @@ ${(opts.staff || STAFF).map(
 
   ${feature}
 
-  <div class="torch-grid" style="margin-top:8px;">
-    <div>${left}</div>
-    <div>${right}</div>
-  </div>
+  ${renderGrid(dedupedCards)}
 
   <div class="torch-card" style="margin-top:0;">
     <h4>Church Family</h4>
@@ -543,6 +586,18 @@ export async function handleAdminApi(request, env, url, actor, torchStaff = () =
     const label = String(body.issue_label || '').trim();
     if (!label) return json({ error: 'The issue needs a name, for example "August 2026".' }, 400);
 
+    // `loaded` is the issue the form was opened from. Saving onto another month that
+    // already has an issue would replace it, so that is asked about first.
+    if (body.loaded !== slug && !body.replace) {
+      const there = await env.DB.prepare(`SELECT issue_label, status FROM torch_issues WHERE slug=?1`).bind(slug).first();
+      if (there) {
+        return json({
+          error: `There is already a saved ${there.issue_label} issue. Load it from the list to change it.`,
+          exists: { label: there.issue_label, status: there.status },
+        }, 409);
+      }
+    }
+
     const warnings = findPrivacyWarnings(body);
     if (warnings.length && !body.acknowledge_privacy) {
       return json({ error: 'privacy_check', warnings }, 409);
@@ -620,7 +675,10 @@ export async function handleAdminApi(request, env, url, actor, torchStaff = () =
     // feature image. Restricted to safe characters since it lands in the key.
     const slot = String(form.get('name') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 24);
     const base = slot ? `${slug}-${slot}` : slug;
-    const key = `${isPdf ? 'issues' : 'features'}/${base}.${ext}`;
+    // Every picture gets a name of its own. Named by position alone, a picture added
+    // after sections were moved landed on top of another section's, and a replaced
+    // one kept showing the old picture for a day because browsers hold it that long.
+    const key = isPdf ? `issues/${base}.${ext}` : `features/${base}-${Date.now().toString(36)}.${ext}`;
     await env.FILES.put(key, file.stream(), {
       httpMetadata: { contentType: file.type },
     });

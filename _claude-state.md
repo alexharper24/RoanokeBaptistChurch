@@ -18,6 +18,7 @@ open:
   - {id: torch-fallback, gate: G3, blocked_on: claude, item: "The fallback issue written into torch.html is August 2026. Bring it up to the latest published issue"}
   - {id: g4-privacy-page, gate: G4, blocked_on: alex, item: "Privacy page wording drafted in chat 2026-12-31 and waiting on approval. Once it is up, add its link to the Google project's Branding page and publish the Google app, which is in testing with 2 test users"}
 closed:
+  - {id: torch-quality-review, closed: 2026-12-31, evidence: "33 test issues at 6 widths with no faults; test.mjs 65, test-site.mjs 137. Picture height caps, long dates and addresses, one-sided columns, very long lists, and the editor faults (move up deleted a section, pictures overwrote each other, a new month kept the old featured item and the public PDF tick)"}
   - {id: g3-google-signin, closed: 2026-12-31, evidence: "Google project roanoke-baptist-church. The sign-in page shows Google beside the emailed code. Alex still to test it"}
   - {id: g3-editor-address, closed: 2026-12-31, evidence: "The editor answers at admin.roanokebaptist.workers.dev behind the same sign-in list. The website's /admin forwards there"}
   - {id: g3-torch-2027-01, closed: 2026-12-31, evidence: "January 2027 Torch published from the PDF on the GoDaddy site, read against the print, without the birthdays and anniversaries. The PDF is private in storage"}

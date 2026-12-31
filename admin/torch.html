@@ -9,7 +9,7 @@
   <title>The Torch, Editor | Roanoke Baptist Church</title>
   <link rel="icon" href="favicon.ico?v=1" sizes="any">
   <link rel="icon" type="image/png" href="/img/favicon.png">
-  <link rel="stylesheet" href="/admin/admin.css?v=18">
+  <link rel="stylesheet" href="/admin/admin.css?v=19">
 </head>
 <body>
 
@@ -112,9 +112,9 @@
       <label class="field">
         <span>Artwork</span>
         <input type="file" id="featImage" accept="image/jpeg,image/png,image/webp">
-        <small>JPG, PNG, or WEBP, up to 5 MB.</small>
+        <small>JPG, PNG, or WEBP. The original looks sharper than one taken from the PDF.</small>
       </label>
-      <div class="field"><span>&nbsp;</span><img id="featPreview" class="thumb" alt="" hidden></div>
+      <div class="field"><span>&nbsp;</span><img id="featPreview" class="thumb" alt="" hidden><button type="button" class="btn btn-x" id="featRemove" hidden>Remove picture</button></div>
     </div>
   </section>
 
@@ -178,6 +178,7 @@
       <span id="previewNote" class="note"></span>
     </div>
     <p class="help">This is the real page, drawn by the same code the website uses. Nothing here is visible to anyone until you publish.</p>
+    <div id="look" class="look" hidden><strong>Worth a look before you publish</strong><ul id="lookList"></ul></div>
     <div class="frame-wrap" id="frameWrap"><iframe id="previewFrame" title="Preview of the Torch page"></iframe></div>
   </section>
 
@@ -201,6 +202,6 @@
 </div>
 
 <script src="/admin/parse-torch.js?v=2"></script>
-<script src="/admin/admin.js?v=18"></script>
+<script src="/admin/admin.js?v=19"></script>
 </body>
 </html>
