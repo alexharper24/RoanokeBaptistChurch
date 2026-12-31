@@ -90,18 +90,19 @@
     box.innerHTML =
       '<div class="card-head">' +
         '<input class="h" type="text" placeholder="Section heading, for example RBC Teens" aria-label="Section heading">' +
-        '<select class="a" aria-label="Colour">' +
+        '<button type="button" class="btn btn-x mv" data-dir="-1" aria-label="Move this section up" title="Move up">&#9650;</button>' +
+        '<button type="button" class="btn btn-x mv" data-dir="1" aria-label="Move this section down" title="Move down">&#9660;</button>' +
+        '<button type="button" class="btn btn-x rm" aria-label="Remove this section">Remove</button>' +
+      '</div>' +
+      '<div class="rows"></div>' +
+      '<div class="actions card-opts"><button type="button" class="btn add-row">Add a dated line</button>' +
+        '<select class="a" aria-label="Heading color">' +
           '<option value="">Standard</option>' +
           '<option value="accent-crimson">Crimson</option>' +
           '<option value="accent-teal">Teal</option>' +
         '</select>' +
         '<label class="st-wrap" title="Regular sections sit below the month\'s own items on the page"><input class="st" type="checkbox"> Regular</label>' +
-        '<button type="button" class="btn btn-x mv" data-dir="-1" aria-label="Move this section up" title="Move up">&#9650;</button>' +
-        '<button type="button" class="btn btn-x mv" data-dir="1" aria-label="Move this section down" title="Move down">&#9660;</button>' +
-        '<button type="button" class="btn btn-x rm" aria-label="Remove this section">Remove section</button>' +
       '</div>' +
-      '<div class="rows"></div>' +
-      '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn add-row">Add a dated line</button></div>' +
       '<label class="field grow"><span>Paragraph text</span>' +
         '<textarea class="b" rows="4" placeholder="One point per line, starting each with a dash:\n- School starts on Thursday, August 20\n- Parent-teacher meeting on Sunday at 5:00 PM"></textarea>' +
         '<small>Start each line with a dash and it becomes its own bulleted point. A single point with no dash shows as a plain paragraph.</small></label>' +

@@ -161,7 +161,7 @@ export function bodyPoints(body) {
 
 // Calibrated against real rendered heights at 1280px rather than guessed.
 const CARD_CHROME = 92;    // heading bar, padding, and the gap below the card
-const ROW_HEIGHT = 47;     // one dated line
+const ROW_HEIGHT = 44;     // one dated line
 const LINE_HEIGHT = 26;    // one wrapped line of body text
 const PARA_GAP = 12;
 const IMAGE_HEIGHT = 180;  // varies 120-220 with aspect ratio; this is the middle
@@ -175,11 +175,12 @@ function drawnWidth(w, h, room, cap) {
   return Math.min(w, room, Math.round((cap * w) / h));
 }
 
-/** Lines a dated row takes. A long date takes room from the name beside it. */
+/** Lines a dated row takes. The date has a column of its own (.ev-date in style.css). */
+const DATE_WIDTH = 122;
 function rowHeight(r, contentWidth) {
-  const pill = Math.min(contentWidth * 0.45, Math.max(88, String(r.date || '').length * 7.2 + 22));
+  const date = Math.ceil((String(r.date || '').length * 7.8) / DATE_WIDTH);
   const words = String(r.name || '').length + (r.detail ? String(r.detail).length + 3 : 0);
-  const lines = Math.max(1, Math.ceil((words * 7.6) / (contentWidth - pill - 14)));
+  const lines = Math.max(1, date, Math.ceil((words * 7.6) / (contentWidth - DATE_WIDTH - 14)));
   return ROW_HEIGHT + (lines - 1) * LINE_HEIGHT;
 }
 
