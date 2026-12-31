@@ -21,7 +21,11 @@
   }
 
   // ---------------------------------------------------------------- helpers
+  var bannerTimer = null;
   function banner(msg, kind) {
+    // Good news clears itself. A problem stays until something replaces it.
+    clearTimeout(bannerTimer);
+    if (kind === 'ok') bannerTimer = setTimeout(function () { banner(''); }, 5000);
     var b = $('banner');
     if (!msg) { b.hidden = true; return; }
     b.hidden = false;
@@ -1182,16 +1186,8 @@
         '<body><main><div id="torchPage"><section class="section"><div class="container">' +
         r.html + '</div></section></div></main></body></html>');
       doc.close();
-      var grow = function () {
-        // Beside the form, the page fills the column and scrolls inside it.
-        if (window.matchMedia('(min-width: 1101px)').matches) { fitPreview(); return; }
-        try {
-          var h = doc.documentElement.scrollHeight;
-          if (h > 200) frame.style.height = (h + 24) + 'px';
-        } catch (e) {}
-      };
-      setTimeout(grow, 150);
-      setTimeout(grow, 900);
+      setTimeout(fitPreview, 150);
+      setTimeout(fitPreview, 900);
       if (scroll) setTimeout(function () { try { frame.contentWindow.scrollTo(0, scroll); } catch (e) {} }, 60);
       setTimeout(function () { worthALook(doc); }, 1200);
       note($('previewNote'), 'Up to date.', 'ok');
@@ -1232,15 +1228,27 @@
       else if (!e.name) out.push(e.date + ' has a date and no event.');
     });
     $('lookList').innerHTML = out.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    $('lookCount').textContent = out.length;
     $('look').hidden = !out.length;
   }
 
-  $('previewBtn').onclick = function () {
-    var panel = $('previewPanel');
-    panel.hidden = !panel.hidden;
-    this.textContent = panel.hidden ? 'Show preview' : 'Hide preview';
-    if (!panel.hidden) renderPreview();
-  };
+  // Edit, Both or Page. Remembered on this computer, so a small laptop can stay on Edit.
+  // The save buttons show in all three.
+  function setView(v) {
+    var was = $('previewPanel').hidden;
+    if (['edit', 'both', 'page'].indexOf(v) === -1) v = 'both';
+    document.body.dataset.view = v;
+    $('previewPanel').hidden = v === 'edit';
+    Array.prototype.forEach.call(document.querySelectorAll('.views button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.view === v));
+    });
+    try { localStorage.setItem('torch-view', v); } catch (e) {}
+    fitPreview();
+    if (was && v !== 'edit') renderPreview();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.views button'), function (b) {
+    b.onclick = function () { setView(b.dataset.view); };
+  });
 
   // Desktop preview: the site's layout switches to one column under 900px,
   // and the right-hand column is narrower than that. Draw the page at its
@@ -1249,13 +1257,16 @@
     var wrap = $('frameWrap');
     var frame = $('previewFrame');
     if (!wrap || !frame) return;
-    // On a wide window the page fills the height left beside the form. Stacked, the stylesheet sets it.
-    var tall = window.matchMedia('(min-width: 1101px)').matches ? wrap.clientHeight : 0;
-    if (wrap.classList.contains('phone')) { frame.style.zoom = ''; frame.style.height = tall ? tall + 'px' : ''; return; }
     var avail = wrap.clientWidth;
-    var z = avail > 0 && avail < 1180 ? avail / 1180 : 1;
+    if (!avail) return;
+    var z = !wrap.classList.contains('phone') && avail < 1180 ? avail / 1180 : 1;
     frame.style.zoom = z < 1 ? String(z) : '';
-    frame.style.height = tall ? Math.floor(tall / z) + 'px' : '';
+    // On a wide window the page fills the height it is given and scrolls inside it.
+    // Stacked, it is as tall as its own content, so there is one scroll bar and not two.
+    var h = 0;
+    if (window.matchMedia('(min-width: 1101px)').matches) h = Math.floor(wrap.clientHeight / z);
+    else try { h = Math.ceil(frame.contentDocument.body.getBoundingClientRect().height); } catch (e) {}
+    frame.style.height = h > 200 ? h + 'px' : '';
   }
   if (window.ResizeObserver) new ResizeObserver(fitPreview).observe($('frameWrap'));
   window.addEventListener('resize', fitPreview);
@@ -1271,7 +1282,13 @@
     fitPreview();
     renderPreview();
   }
-  fitPreview();
+  var saved = null;
+  try { saved = localStorage.getItem('torch-view'); } catch (e) {}
+  // On a phone the desktop page is too small to read, so start with the phone one.
+  if (window.innerWidth <= 640) setWidth(true);
+  setView(saved || 'both');
+  // Open where there is height to spare. On a laptop the count is enough until it is clicked.
+  $('look').open = window.innerHeight >= 800;
   $('previewDesktop').onclick = function () { setWidth(false); };
   $('previewPhone').onclick = function () { setWidth(true); };
 

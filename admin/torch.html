@@ -9,7 +9,7 @@
   <title>The Torch, Editor | Roanoke Baptist Church</title>
   <link rel="icon" href="favicon.ico?v=1" sizes="any">
   <link rel="icon" type="image/png" href="/img/favicon.png">
-  <link rel="stylesheet" href="/admin/admin.css?v=20">
+  <link rel="stylesheet" href="/admin/admin.css?v=21">
 </head>
 <body>
 
@@ -19,7 +19,6 @@
       <img src="/img/roanoke-baptist-church-logo.png" alt="">
       <div>
         <strong>The Torch</strong>
-        <span>Import the month's PDF, check it, then publish.</span>
       </div>
     </div>
     <div class="bar-right">
@@ -29,6 +28,12 @@
     </div>
   </div>
 </header>
+
+<div class="views" role="group" aria-label="What to show">
+  <button type="button" data-view="edit" title="The form on its own, with more room">Edit</button>
+  <button type="button" data-view="both" title="The form with the page beside it">Both</button>
+  <button type="button" data-view="page" title="The page on its own">Page</button>
+</div>
 
 <main class="wrap">
 
@@ -157,7 +162,6 @@
   <!-- SAVE --------------------------------------------------------------- -->
   <section class="panel sticky">
     <div class="save-row">
-      <button type="button" class="btn" id="previewBtn">Hide preview</button>
       <button type="button" class="btn" id="draftBtn">Save as draft</button>
       <button type="button" class="btn btn-primary" id="publishBtn">Publish to the website</button>
       <span id="saveNote" class="note"></span>
@@ -178,7 +182,7 @@
       <span id="previewNote" class="note"></span>
     </div>
     <p class="help">This is the real page, drawn by the same code the website uses. Nothing here is visible to anyone until you publish.</p>
-    <div id="look" class="look" hidden><strong>Worth a look before you publish</strong><ul id="lookList"></ul></div>
+    <details id="look" class="look" hidden><summary>Worth a look before you publish (<span id="lookCount"></span>)</summary><ul id="lookList"></ul></details>
     <div class="frame-wrap" id="frameWrap"><iframe id="previewFrame" title="Preview of the Torch page"></iframe></div>
   </section>
 
@@ -202,6 +206,6 @@
 </div>
 
 <script src="/admin/parse-torch.js?v=2"></script>
-<script src="/admin/admin.js?v=20"></script>
+<script src="/admin/admin.js?v=21"></script>
 </body>
 </html>
