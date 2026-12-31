@@ -191,7 +191,7 @@ open them.
 - The welcome/building photo is low-resolution; a higher-resolution original would sharpen it.
 - The choir photo leads the "Life At Roanoke Baptist" gallery on **Our Church**, and the "Boldly Go!" flag display anchors a missions banner at the bottom of **Outreach**. Full-size originals are kept in `img/archive/`; the web copies in `img/` are resized to 1200px wide.
 - The Torch page now shows **August 2026**, transcribed from the printed PDF, minus the birthdays and anniversaries. Two graphics were lifted out of that PDF (`img/torch-2026-08-*.jpg`); the rest of its images are clip art and were left behind.
-- **Pending:** Liz's sign-in address on both lists, and the DNS cutover (see `_claude-state.md`).
+- **Pending:** the move to the church's own Cloudflare account, then the DNS cutover (see `_claude-state.md`).
 - **Not yet decided:** the September 5 Steele/Bachman wedding was in the printed August issue but is left off the website, since it names private individuals on a page anyone can read. Add it back if the church would rather it were public.
 
 ## The Torch editor (Cloudflare)
