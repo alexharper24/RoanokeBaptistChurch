@@ -87,10 +87,19 @@ function torchStaff(docs) {
   return Array.isArray(list) ? list.map((p) => ({ name: p.name, role: p.role, photo: photoUrl(p.photo.src), at: p.photo.at })) : undefined;
 }
 
+/** Addresses the GoDaddy site used, so old links and bookmarks still land somewhere. Its sermons
+ *  page only ever said the files were coming. Each one is also in run_worker_first. */
+const MOVED = { '/about-us': '/our-church.html', '/ministries': '/ministries.html', '/sermons': '/' };
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (url.hostname.startsWith('www.') || MOVED[path]) {
+      const to = `https://${url.host.replace(/^www\./, '')}${MOVED[path] || path}${url.search}`;
+      return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'max-age=3600' } });
+    }
 
     try {
       // ---- the homepage ---------------------------------------------------

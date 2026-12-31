@@ -1,11 +1,11 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "roanoke-baptist",
-	// Alex's own account. Several client accounts share the same sign-in, so this is
+	// The church's own account since 2026-12-31. Several accounts share one sign-in, so this is
 	// named rather than left for wrangler to ask about.
-	"account_id": "8deb46801616202e202899dc565f65d5",
+	"account_id": "3aa69739c4c7fa372f1e095b0ef35647",
 	"main": "worker/index.js",
-	// Off deliberately. A preview URL (<version>-roanoke-baptist.alexharper.workers.dev)
+	// Off deliberately. A preview URL (<version>-roanoke-baptist.roanokebaptist.workers.dev)
 	// is a different hostname, so the Access application covering /admin on the
 	// production hostname does not apply to it. The worker verifies the Access
 	// token itself and refuses those requests, but that is meant to be the second
@@ -48,7 +48,10 @@
 			"/ministries.html",
 			"/outreach.html",
 			"/torch.html",
-			"/torch"
+			"/torch",
+			"/about-us",
+			"/ministries",
+			"/sermons"
 		]
 	},
 	// Issue records. Create with:  wrangler d1 create roanoke-torch
@@ -56,7 +59,7 @@
 		{
 			"binding": "DB",
 			"database_name": "roanoke-torch",
-			"database_id": "d5334897-6d91-4250-aecc-3bec84e70c5c"
+			"database_id": "2c1d0d4c-2a66-4708-b993-d460467e4f33"
 		}
 	],
 	// Reading the words off artwork in an imported PDF. The newsletter puts a
@@ -81,9 +84,9 @@
 		// Your Zero Trust team domain, e.g. "infinitesolutions" for
 		// infinitesolutions.cloudflareaccess.com. Used to fetch the Access
 		// public keys that sign the admin login assertion.
-		"ACCESS_TEAM_DOMAIN": "shy-truth-7b36",
+		"ACCESS_TEAM_DOMAIN": "roanokebaptist",
 		// Application Audience (AUD) tag from the Access application's settings.
-		"ACCESS_AUD": "0927db781410b693edb340a109e1dbdec6b3887afa4b463c5839e266747c309b"
+		"ACCESS_AUD": "4e62ba6ebb42ede315b675e6086ffd18ac7dd2c9b7772dfaa14836f98771fc3e"
 	}
 	// No secrets are required. Admin identity comes from the Access JWT.
 }

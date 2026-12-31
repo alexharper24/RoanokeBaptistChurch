@@ -2,7 +2,7 @@
 /**
  * Post-deploy smoke test. Run it against whatever URL the site is on:
  *
- *   node verify.mjs https://roanoke-baptist.alexharper.workers.dev
+ *   node verify.mjs https://roanoke-baptist.roanokebaptist.workers.dev
  *   node verify.mjs https://roanokebaptistonline.com
  *
  * Checks the pages answer, the editor is locked, nothing that is not web
@@ -47,6 +47,7 @@ for (const p of ['/', '/index.html', '/our-church.html', '/beliefs.html', '/gosp
   await check('page', p, 200);
 }
 await check('missing page', '/no-such-page.html', 404);
+for (const p of ['/about-us', '/ministries', '/sermons']) await check('address from the old site', p, 301);
 
 console.log(`\n${c.bold}The editor is locked${c.off}`);
 // Two shapes count as locked, and which one you get depends on how far setup
