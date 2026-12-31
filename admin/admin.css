@@ -35,8 +35,9 @@ body {
 .bar-inner { max-width: none; margin: 0; padding: 12px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .bar-title { display: flex; align-items: center; gap: 12px; }
 .bar-title img { width: 38px; height: 38px; object-fit: contain; }
-.bar-title strong { display: block; font-size: 1.05rem; }
-.bar-title span { font-size: 0.85rem; color: #c9cede; }
+.bar-title > div { display: flex; align-items: center; gap: 12px; }
+.bar-title strong { font-size: 1.15rem; white-space: nowrap; }
+.bar-title span { font-size: 0.9rem; color: #fff; padding-left: 12px; border-left: 2px solid var(--gold); }
 .bar-right { display: flex; align-items: center; gap: 16px; font-size: 0.9rem; }
 .bar-right a { color: var(--gold); }
 .who { color: #c9cede; }
@@ -55,8 +56,13 @@ body {
   .wrap { padding: 18px 16px 60px; }
   .bar-inner { padding: 12px 16px; }
 }
-.panel { background: var(--white); border: 1px solid var(--line); border-radius: 4px; padding: 20px 22px; margin-bottom: 18px; }
-.panel h2 { font-size: 1.1rem; margin: 0 0 4px; color: var(--navy); }
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; margin-bottom: 12px; }
+.panel h2 { font-size: 1rem; margin: 0; color: #fff; }
+/* Red heading bars, the same as the rest of the website editor. */
+.panel > h2, .preview-head { background: var(--brand); color: #fff; margin: -14px -16px 12px; padding: 8px 16px; min-height: 42px; border-radius: 3px 3px 0 0; }
+.panel h2 .opt { color: #fff; }
+.preview-head .live, .preview-head .note.note { color: #fff; }
+.preview-head .btn-x { min-height: 34px; padding: 3px 12px; }
 .opt { font-size: 0.78rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 6px; }
 .help { color: var(--muted); font-size: 0.92rem; margin: 4px 0 14px; }
 
@@ -94,8 +100,8 @@ textarea { resize: vertical; line-height: 1.5; }
   border: 1px solid var(--navy); background: #fff; color: var(--navy);
 }
 .btn:hover { background: var(--navy); color: #fff; }
-.btn-primary { background: var(--navy); color: #fff; }
-.btn-primary:hover { background: #223468; }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover { background: #6b0000; }
 .btn-quiet { border-color: var(--line); color: var(--muted); }
 .btn-x { min-height: 44px; padding: 8px 12px; border-color: var(--line); color: var(--brand); background: #fff; flex: 0 0 auto; }
 .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -128,7 +134,7 @@ textarea { resize: vertical; line-height: 1.5; }
 .banner.bad { background: #fdecec; color: var(--brand); border: 1px solid #f2c4c4; }
 .banner.ok { background: #e9f6ee; color: #1c6b41; border: 1px solid #bfe3cd; }
 
-.preview-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+.preview-head { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
 .preview-head h2 { margin: 0; }
 .live { display: flex; align-items: center; gap: 7px; font-size: 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; }
 .live input { width: 17px; height: 17px; }
@@ -144,8 +150,8 @@ textarea { resize: vertical; line-height: 1.5; }
 .frame-wrap:not(.phone) iframe { width: 1180px; max-width: none; }
 .widths { display: inline-flex; gap: 0; }
 .widths .btn-x { border-radius: 0; }
-.widths .btn-x:first-child { border-radius: 4px 0 0 8px; }
-.widths .btn-x:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.widths .btn-x:first-child { border-radius: 4px 0 0 4px; }
+.widths .btn-x:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
 .widths .btn-x.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 .frame-wrap { display: flex; justify-content: center; }
 .frame-wrap.phone iframe { width: 390px; max-width: 100%; border-radius: 4px; }
@@ -229,3 +235,22 @@ iframe { width: 100%; height: 72vh; border: 1px solid var(--line); border-radius
 /* The daily allowance for reading words off pictures is spent. Everything
    still works; the wording has to be typed until it resets. */
 .picfound .quota { color: var(--warn); }
+
+/* Beside each other, the form and the page fill the window and end level. The form scrolls and the
+   page stays where it is. fitPreview() in admin.js sizes the page to the space left for it. */
+@media (min-width: 1101px) {
+  body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .bar { flex: none; }
+  .bar-inner { padding-block: 7px; }
+  .wrap { flex: 1; min-height: 0; width: 100%; padding: 14px 20px 16px; display: flex; flex-direction: column; }
+  .wrap > .cols { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .wrap > .cols:has(#previewPanel[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .cols:has(#previewPanel[hidden]) .col-side { display: none; }
+  .col-edit { overflow: auto; }
+  .col-side { align-self: stretch; }
+  .col-edit > .sticky { bottom: 0; margin-bottom: 0; }
+  #previewPanel { height: 100%; margin: 0; display: flex; flex-direction: column; }
+  #previewPanel[hidden] { display: none; }
+  #previewPanel .help { margin: 0 0 8px; }
+  #frameWrap { flex: 1; min-height: 0; }
+}

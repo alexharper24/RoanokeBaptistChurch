@@ -15,6 +15,8 @@ const at = (p) => (p.at ? ` style="object-position:${p.at[0]}% ${p.at[1]}%"` : '
 const who = (email) => S.people[String(email || '').toLowerCase()] || email || '';
 const btn = (a, label, cls = '', more = '') => `<button type="button" class="btn ${cls}" data-a="${a}" ${more}>${label}</button>`;
 const doc = (k) => S.sections[k].doc;
+// The Torch's log holds some times as 2026-09-10 01:58:07 and some as ISO. Both are UTC.
+const utc = (t) => (/^\S+ \S+$/.test(t) ? `${t.replace(' ', 'T')}Z` : t);
 const part = (sec, key) => SECTIONS[sec].parts.find((p) => p.key === key);
 const nameOf = (p, item) => (p.title === 'photo' ? item.photo?.alt : item[p.title]) || 'Untitled';
 
@@ -74,6 +76,7 @@ function render() {
   const v = view(); frame();
   document.title = `${SECTIONS[v]?.title || v[0].toUpperCase() + v.slice(1)} | Website editor`;
   const work = $('#work');
+  work.classList.toggle('full', !!SECTIONS[v]);
   if (SECTIONS[v]) section(work, v);
   else ({ today, publish, history, people })[v](work);
   if (shown !== v) work.scrollTop = 0;
@@ -92,6 +95,16 @@ function section(work, sec, preview = true) {
   } else if (preview) look(def.page);
   $('#list').innerHTML = (S.sections[sec].changed ? `<div class="wait"><span>Saved here, but not on the website yet.</span><a class="btn s" href="#publish">See what changed</a></div>` : '')
     + def.parts.map((p) => (p.kind === 'fields' ? facts(sec, p) : p.grid ? photos(sec, p) : list(sec, p))).join('');
+  fitList();
+}
+
+/** Fit the list to the window beside the preview. Each step trims a little more, and the first one
+ *  that fits is kept, so a tall window shows everything. Past the last step the list scrolls. */
+function fitList() {
+  const l = $('#list'); if (!l) return;
+  l.className = '';
+  if (!$('.view')?.offsetParent) return;
+  for (const t of ['t1', 't2', 't3']) { if (l.scrollHeight <= l.clientHeight + 1) return; l.classList.add(t); }
 }
 
 function shownValue(f, v) {
@@ -113,7 +126,7 @@ const adder = (p, n) => (p.fixed ? '' : btn('add', `Add ${/^[aeiou]/.test(p.one)
 
 function list(sec, p) {
   const items = doc(sec)[p.key]; const pic = p.fields.some((f) => f.type === 'photo');
-  return `<section class="panel"><div class="strip"><h2>${p.label}</h2>${adder(p, items.length)}</div>${items.map((x, i) => {
+  return `<section class="panel rows"><div class="strip"><h2>${p.label}</h2>${adder(p, items.length)}</div>${items.map((x, i) => {
     const name = nameOf(p, x);
     return `<div class="li">${pic && x.photo ? `<img class="av" src="${esc(src(x.photo))}" alt=""${at(x.photo)} loading="lazy">` : ''}<div class="txt"><b>${esc(name)}</b><p>${esc(about(sec, p, x))}</p></div>
       <div class="row">${movers(p, i, items.length, name)}${btn('edit', 'Edit', 's', `data-p="${p.key}" data-i="${i}" data-f="${p.key}-${i}" aria-label="Edit ${esc(name)}"`)}</div></div>`;
@@ -164,7 +177,7 @@ function size() {
   f.style.left = `${Math.max(0, (h.clientWidth - w * k) / 2)}px`;
   $$('[data-size]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.size === '1') === phoneView)));
 }
-addEventListener('resize', size);
+addEventListener('resize', () => { fitList(); size(); });
 
 // ---- forms -----------------------------------------------------------------------------------
 function field(f, v) {
@@ -368,8 +381,8 @@ function today(work) {
   const on = liveBar.on && liveBar.until >= d;
   const n = S.changed.length;
   const did = [
-    ...S.recent.filter((r) => r.action !== 'before').map((r) => ({ at: r.created_at, who: r.actor, what: `published ${SECTIONS[r.section]?.title || r.section}` })),
-    ...S.torch.map((r) => ({ at: r.created_at, who: r.actor, what: `${r.action === 'publish' ? 'published' : 'saved a draft of'} the ${MONTH(r.slug)} Torch` })),
+    ...S.recent.filter((r) => r.action !== 'before').map((r) => ({ at: utc(r.created_at), who: r.actor, what: `published ${SECTIONS[r.section]?.title || r.section}` })),
+    ...S.torch.map((r) => ({ at: utc(r.created_at), who: r.actor, what: `${r.action === 'publish' ? 'published' : 'saved a draft of'} the ${MONTH(r.slug)} Torch` })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);
   const job = (k, t, w) => `<a href="#${k}">${t}<small>${w}</small></a>`;
   work.innerHTML = `${head('Today', new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))}

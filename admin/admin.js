@@ -1083,6 +1083,8 @@ function upload(file, kind, slot) {
       var doc = frame.contentDocument;
       doc.open();
       doc.write('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+        // Photos are named from the top of the site, and this page sits under /admin.
+        '<base href="/">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1">' +
         // Always the current stylesheet. A pinned number here drifted from the
         // site's own within a week; the preview is admin-only, so no caching.
@@ -1091,6 +1093,8 @@ function upload(file, kind, slot) {
         r.html + '</div></section></div></main></body></html>');
       doc.close();
       var grow = function () {
+        // Beside the form, the page fills the column and scrolls inside it.
+        if (window.matchMedia('(min-width: 1101px)').matches) { fitPreview(); return; }
         try {
           var h = doc.documentElement.scrollHeight;
           if (h > 200) frame.style.height = (h + 24) + 'px';
@@ -1122,9 +1126,13 @@ function upload(file, kind, slot) {
     var wrap = $('frameWrap');
     var frame = $('previewFrame');
     if (!wrap || !frame) return;
-    if (wrap.classList.contains('phone')) { frame.style.zoom = ''; return; }
+    // On a wide window the page fills the height left beside the form. Stacked, the stylesheet sets it.
+    var tall = window.matchMedia('(min-width: 1101px)').matches ? wrap.clientHeight : 0;
+    if (wrap.classList.contains('phone')) { frame.style.zoom = ''; frame.style.height = tall ? tall + 'px' : ''; return; }
     var avail = wrap.clientWidth;
-    frame.style.zoom = avail > 0 && avail < 1180 ? String(avail / 1180) : '';
+    var z = avail > 0 && avail < 1180 ? avail / 1180 : 1;
+    frame.style.zoom = z < 1 ? String(z) : '';
+    frame.style.height = tall ? Math.floor(tall / z) + 'px' : '';
   }
   if (window.ResizeObserver) new ResizeObserver(fitPreview).observe($('frameWrap'));
   window.addEventListener('resize', fitPreview);
@@ -1225,6 +1233,7 @@ function upload(file, kind, slot) {
     if (state.dirty && !confirm('You have unsaved changes. Load the other issue anyway?')) { this.value = ''; return; }
     api('/api/admin/issue/' + slug).then(function (r) {
       fill(r.issue);
+      if (!$('previewPanel').hidden) renderPreview();
       banner('Loaded ' + r.issue.issue_label + '.', 'ok');
     }).catch(function (e) { banner(e.message, 'bad'); });
   };
