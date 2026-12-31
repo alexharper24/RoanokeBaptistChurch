@@ -7,7 +7,7 @@ gate: G3
 review_url: "https://roanoke-baptist.alexharper.workers.dev"
 live_url: ""
 open:
-  - {id: g4-own-account, gate: G4, blocked_on: alex, item: "Move the Worker, database and files to a Cloudflare account of the church's own, before the DNS cutover. Alex creates the account and activates Zero Trust Free, then Claude does the rest (skill project-cloudflare-account)"}
+  - {id: g4-own-account, gate: G4, blocked_on: alex, item: "Church's own Cloudflare account created 2026-12-31 (3aa69739c4c7fa372f1e095b0ef35647) with an empty-start D1 (2c1d0d4c-2a66-4708-b993-d460467e4f33) holding a rehearsal copy. Waits on Alex completing the Zero Trust Free checkout. Then R2 (Alex said yes 2026-12-31), files, Access, final database copy, deploy, and the old account's copy retired"}
   - {id: g3-client-review, gate: G3, blocked_on: client, item: "Liz walks through the editor and publishes one real change"}
   - {id: g4-dns-https, gate: G4, blocked_on: alex, item: "DNS cutover. Carry the MX records exactly, add the custom domain, add /admin and /api/admin on it to the Access application, then turn off the workers.dev route"}
   - {id: g4-noindex-off, gate: G4, blocked_on: claude, item: "At cutover, remove noindex from every page and run verify.mjs against the domain"}
